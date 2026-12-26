@@ -68,9 +68,9 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 
 ### On an iPhone
 
+- First open the website in Safari, tap the share button, choose "Add to Home Screen", and from then on open it from that icon. Safari may delete a website's records if you don't open it for about a week. The icon and Safari keep separate records, so add the icon first and your files second.
 - When you export from yukiyama, choose "Save to Files". Back on the website, tap **Choose GPX files** and pick the file there.
 - **Save this card** opens the share sheet. Choose "Save Image" and the card goes to Photos.
-- If you don't open the website for about a week, Safari may delete the records it saved. The best way to avoid this is to tap Safari's share button, choose "Add to Home Screen", and always open the site from that icon. The icon and Safari keep separate records, so add the icon first and your files second.
 - If you don't want the icon, press **Back up** to keep a copy as a file.
 - After you have opened it from the icon once with a connection, it also works offline.
 
