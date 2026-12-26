@@ -20,7 +20,7 @@
       dh: '你一共滑了', lap: x => `等於繞操場 ${x} 圈`, yam: x => `等於繞山手線 ${x} 圈`, far: (a, b, x) => x ? `等於${a}到${b}直線距離的 ${x} 倍` : `差不多是${a}到${b}的直線距離`, places: [['台北', '台中', 132], ['台北', '高雄', 295], ['東京', '大阪', 403], ['東京', '札幌', 833], ['札幌', '福岡', 1419], ['台北', '東京', 2107]], farDay: '滑最遠的一天', farRun: '最長的一趟',
       mapH: n => `點亮了 ${n} 個都道府縣`, map1: n => `點亮了${n}`, mapS: n => `每一個點都是一座去過的雪場，共 ${n} 座`, abroad: n => `海外 ${n} 座`,
       cmpS: '跟上一季比', cmpY: '跟去年比', sameS: '上一季也只算到同一天', sameY: '去年也只算到同一天', times: x => `${x} 倍`,
-      seaH: '每一季的滑雪天數', resH: n => `你去了 ${n} 座雪場`, res1: '你滑過的路線', more: n => `還有 ${n} 座`, unk: '未命名雪場', sep: '、',
+      seaH: '每一季的滑雪天數', resH: n => `你去了 ${n} 座雪場`, res1: '你滑過的路線', more: n => `還有 ${n} 座`, unk: '未命名雪場', unkP: p => `${p}的雪場`, sep: '、',
       calH: '這些日子你在雪上', streak: '最長連滑', firstD: '第一天', busy: '最瘋的月份', less: '落差少', lessD: '滑得少', most: '多', mostD: '多',
       spH: '最快的那一刻', spS: '線條越粗，速度越快', bdH: '最猛的一天', bd1: '你的滑雪日', r1: '第一趟', rn: '最後一趟', go: '出發', up: '搭纜車', down: '滑行',
       clH: '你都幾點在滑', clS: '每根長條是那半小時出發的趟數', clN: '傍晚五點以後', first: '最早第一趟', peak: '最常出發', time: '滑行時間', hr: '小時', min: '分鐘',
@@ -41,7 +41,7 @@
       dh: '滑った距離', lap: x => `400mトラック ${x}周分`, yam: x => `山手線 ${x}周分`, far: (a, b, x) => x ? `${a}〜${b}の直線距離の${x}倍` : `${a}〜${b}の直線距離とほぼ同じ`, places: [['東京', '長野', 178], ['東京', '大阪', 403], ['東京', '札幌', 833], ['札幌', '福岡', 1419], ['札幌', '那覇', 2247]], farDay: 'いちばん長く滑った日', farRun: '最長の1本',
       mapH: n => `${n}都道府県で滑った`, map1: n => `${n}で滑った`, mapS: n => `点は訪れたスキー場、全${n}か所`, abroad: n => `海外 ${n}か所`,
       cmpS: '昨シーズンと比べて', cmpY: '去年と比べて', sameS: '昨シーズンも同じ日までの記録で比較', sameY: '去年も同じ日までの記録で比較', times: x => `${x}倍`,
-      seaH: 'シーズン別の滑走日数', resH: n => `${n}か所のゲレンデへ`, res1: '滑ったライン', more: n => `ほか${n}か所`, unk: '名称未設定', sep: '、',
+      seaH: 'シーズン別の滑走日数', resH: n => `${n}か所のゲレンデへ`, res1: '滑ったライン', more: n => `ほか${n}か所`, unk: '名称未設定', unkP: p => `${p}のスキー場`, sep: '、',
       calH: '雪の上にいた日', streak: '最長連続', firstD: '初滑り', busy: 'いちばん滑った月', less: '標高差 小', lessD: '距離 短', most: '大', mostD: '長',
       spH: 'いちばん速かった瞬間', spS: '線が太いほど速い', bdH: 'いちばん滑った日', bd1: 'この日の滑走', r1: '1本目', rn: '最後の1本', go: 'スタート', up: 'リフト', down: '滑走',
       clH: '滑り出した時刻', clS: '棒は30分ごとの本数', clN: '17時以降', first: '最も早い1本目', peak: 'ピーク', time: '滑走時間', hr: '時間', min: '分',
@@ -62,7 +62,7 @@
       dh: 'You covered', lap: x => `${s_(x, 'lap')} of a running track`, yam: x => `${s_(x, 'lap')} of Tokyo's Yamanote line`, far: (a, b, x) => x ? `${x} times ${a} to ${b}, as the crow flies` : `About ${a} to ${b}, as the crow flies`, places: [['Tokyo', 'Nagano', 178], ['Tokyo', 'Osaka', 403], ['Tokyo', 'Sapporo', 833], ['Sapporo', 'Fukuoka', 1419], ['Sapporo', 'Naha', 2247]], farDay: 'Longest day', farRun: 'Longest run',
       mapH: n => `${n} prefectures lit up`, map1: n => `${n} lit up`, mapS: n => `Every dot is a ski area you visited, ${n} in all`, abroad: n => `${n} abroad`,
       cmpS: 'Against last season', cmpY: 'Against last year', sameS: 'Last season counted up to the same date', sameY: 'Last year counted up to the same date', times: x => `${x}×`,
-      seaH: 'Days by season', resH: n => `You visited ${n} ski areas`, res1: 'The lines you skied', more: n => `and ${n} more`, unk: 'Unnamed ski area', sep: ', ',
+      seaH: 'Days by season', resH: n => `You visited ${n} ski areas`, res1: 'The lines you skied', more: n => `and ${n} more`, unk: 'Unnamed ski area', unkP: p => `Ski area in ${p}`, sep: ', ',
       calH: 'Your days on snow', streak: 'Best streak', firstD: 'First day', busy: 'Busiest month', less: 'less vertical', lessD: 'less distance', most: 'more', mostD: 'more',
       spH: 'Your fastest moment', spS: 'The thicker the line, the faster', bdH: 'Your biggest day', bd1: 'Your day on snow', r1: 'First run', rn: 'Last run', go: 'Start', up: 'Lift', down: 'Skiing',
       clH: 'When you drop in', clS: 'Runs started in each half hour', clN: 'After 5 pm', first: 'Earliest first run', peak: 'Peak', time: 'Time skiing', hr: 'h', min: 'min',
@@ -84,13 +84,13 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3, at = (p, a, b) => ease((p - a) / (b - a));
   const short = n => n.length > 6 ? n.replace(/(スノーリゾート|リゾートスキー場|スキーリゾート|温泉スキー場|高原スキー場|スキー場)$/, m => m.startsWith('温泉') ? '温泉' : m.startsWith('高原') ? '高原' : '').trim() || n : n;
   const two = y => String(y % 100).padStart(2, '0'), label = k => k === 'all' ? 'ALL' : k[0] === 'y' ? k.slice(1) : two(+k.slice(1)) + '/' + two(+k.slice(1) + 1);
-  const title = (a, L) => a.key === 'all' ? L.life : a.key[0] === 's' ? L.season : L.recap, dt = d => +d.slice(5, 7) + '/' + +d.slice(8), place = (r, L) => short(r) || L.unk;
+  const title = (a, L) => a.key === 'all' ? L.life : a.key[0] === 's' ? L.season : L.recap, dt = d => +d.slice(5, 7) + '/' + +d.slice(8), place = (r, L) => short(r) || nowhere || L.unk;
   const when = (a, d) => (a.key === 'all' ? d.slice(0, 4) + '/' : '') + dt(d);
   const span = a => a.days === 1 ? a.dates[0].replace(/-0?/g, '/') : a.key === 'all' ? a.dates[0].slice(0, 4) + ' – ' + a.dates[a.days - 1].slice(0, 4) : dt(a.dates[0]) + ' – ' + dt(a.dates[a.days - 1]);
   const last = L => L[L.length - 1], sum = (L, f) => L.reduce((a, x) => a + f(x), 0), maxBy = (L, f) => L.reduce((a, x) => f(x) > f(a) ? x : a);
 
   // ---- drawing helpers
-  let rec = null, lang = 'zh';
+  let rec = null, lang = 'zh', nowhere = '', pref = ''; // what to call a ski area without a name: by its prefecture when known
   const fam = k => k === 'n' ? '400 SZpx Anton, "Noto Sans TC", sans-serif' : (k === 'b' ? '900' : '500') + (lang === 'ja' ? ' SZpx "Noto Sans JP", "Noto Sans TC", sans-serif' : ' SZpx "Noto Sans TC", "Noto Sans JP", sans-serif');
   const font = (c, z, k) => { c.font = fam(k).replace('SZ', z); }, wide = (c, s, z, k) => { font(c, z, k); return c.measureText(String(s)).width; };
   // T draws one line; max shrinks it to fit. Returns the drawn width.
@@ -99,10 +99,10 @@
     let w = wide(c, s, z, k); if (o.max && w > o.max) w = wide(c, s, z *= o.max / w, k);
     c.fillStyle = col; c.textAlign = o.al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); return w;
   }
-  // A big figure that counts up: size and unit stay where the final value puts them.
+  // A big figure that counts up: size and unit stay where the final value puts them, unless the digits in between run wider.
   function figure(c, fin, cur, y, z, col, unit, uz) {
-    const g = uz * .36, w = wide(c, fin, z, 'n'), k = Math.min(1, (IN - (unit ? wide(c, unit, uz, 'b') + g : 0)) / w);
-    T(c, cur, M - 4, y, z * k, 'n', col); if (unit) T(c, unit, M + w * k + g, y, uz, 'b', col);
+    const g = uz * .36, w = wide(c, fin, z, 'n'), max = IN - (unit ? wide(c, unit, uz, 'b') + g : 0), k = Math.min(1, max / w), v = T(c, cur, M - 4, y, z * k, 'n', col, { max });
+    if (unit) T(c, unit, M + Math.max(w * k, v) + g, y, uz, 'b', col);
   }
   // Break a name into two lines when one would have to shrink below 85 %, at the most natural place near the middle.
   function split(c, s, z, k, max) {
@@ -212,7 +212,7 @@
       c.fillStyle = C.mid; c.fill(); if (q) { c.globalAlpha = q; c.fillStyle = C.yellow; c.fill(); c.globalAlpha = 1; } c.strokeStyle = C.navy; c.lineWidth = 3; c.stroke();
     }
     const q = at(p, .5, 1), D = a.points.filter(([lo, la]) => lo > 128 && lo < 146 && la > 30).map(([lo, la]) => [X(lo * 100), Y(la * 100)]);
-    if (n === 1 && D.length === 1) { // one ski area gets its name written in the open sea next to it
+    if (n === 1 && D.length === 1 && got[0] && !a.prefs[got[0]].includes('')) { // one ski area gets its name written in the open sea next to it
       const [x, y] = D[0], east = x < 430, tx = east ? 560 : M, ty = Math.max(500, y - (east ? -40 : 250)), nm = place(maxBy(a.resorts, r => r.best.lo > 128 && r.best.lo < 146 ? 1 : 0).name, L), mw = east ? W - M - tx : Math.max(330, x - M - 90), T2 = split(c, nm, 68, 'b', mw), nw = Math.min(mw, Math.max(...T2.map(t => wide(c, t, 68, 'b'))));
       c.globalAlpha = q; c.strokeStyle = C.snow; c.lineWidth = 5; path(c, east ? [[tx + nw, ty + 28], [tx, ty + 28], [x, y]] : [[tx, ty + 28], [tx + nw, ty + 28], [x, y]]); c.stroke(); name(c, nm, tx, ty, 68, C.snow, mw); c.globalAlpha = 1;
     }
@@ -379,7 +379,7 @@
     const lw = T(c, one ? dt(a.dates[0]) : label(a.key), x + w - 50, y + hh - 44, 224, 'n', C.snow, { al: 'right', max: 420 }); T(c, L.type[a.type][0], x + 56, y + hh - 46, 60, 'b', C.snow, { max: w - 106 - lw - 36 });
     const time = spent(a, L), ele = a.vert > 0, G = [!one && [L.days, a.days, L.day], ele && [L.runs, num(a.runs), L.run], ele && [L.vert, num(a.vert), 'm'], [L.dist, x1(a.dist / 1000), 'km'], [L.top, a.top.toFixed(1), 'km/h'], one || a.resorts.length < 2 ? time : [L.resorts, a.resorts.length, ''], one && (!ele ? [L.avg, avg(a), 'km/h'] : a.runs > 1 ? [L.longest, x1(a.longest.d / 1000), 'km'] : [L.high, num(a.maxE), 'm'])].filter(Boolean).slice(0, 6);
     const rows = Math.ceil(G.length / 2), rh = 636 / rows, z = rows > 2 ? 122 : 136, cw = (w - 112 - 40) / 2; G.forEach(([l, v, u], i) => { const gx = x + 56 + (i % 2) * (cw + 40), gy = y + hh + 72 + Math.floor(i / 2) * rh, m = cw - (u ? wide(c, u, 40, 'b') + 16 : 0); T(c, l, gx, gy, 34, 'm', C.ink); const k = T(c, v, gx, gy + z * 1.13, z, 'n', C.ink, { max: m }); if (u) T(c, u, gx + k + 16, gy + z * 1.13, 40, 'b', C.ink); });
-    c.fillStyle = '#d9deea'; c.fillRect(x + 56, y + 1144, w - 112, 3); T(c, a.resorts.length > 1 && !one ? L.fav : L.at, x + 56, y + 1204, 34, 'm', C.ink); const home = place(a.resorts[0].name, L); T(c, home, x + 56, y + 1282, 64, 'b', C.ink, { max: w - 112 });
+    c.fillStyle = '#d9deea'; c.fillRect(x + 56, y + 1144, w - 112, 3); T(c, a.resorts.length > 1 && !one ? L.fav : L.at, x + 56, y + 1204, 34, 'm', C.ink); const home = a.resorts[0].name || !pref ? place(a.resorts[0].name, L) : pref; T(c, home, x + 56, y + 1282, 64, 'b', C.ink, { max: w - 112 });
     bars(c, a, x + 56, y + 1346, w - 112, 160); c.restore(); foot(c, a, { ...o, name: '' }, C.snow);
   }
 
@@ -390,7 +390,7 @@
     const order = one && ele ? ['cover', 'bestday', 'map', 'places', 'distance', 'vertical', 'speed', 'persona', 'pass'] : ele ? Object.keys(CARDS) : ['cover', 'calendar', 'map', 'distance', 'places', 'speed', 'compare', 'persona', 'pass'];
     return order.filter(k => ok[k] !== false);
   };
-  function draw(c, id, a, p, o) { lang = o.lang; c.save(); c.clearRect(0, 0, W, H); CARDS[id](c, a, p, o); c.restore(); }
+  function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); CARDS[id](c, a, p, o); c.restore(); }
   // Load exactly the glyphs the deck uses, so no card is exported with a fallback face.
   async function fonts(a, o) {
     const k = document.createElement('canvas'); k.width = k.height = 1; const c = k.getContext('2d'); rec = {}; for (const id of deck(a)) draw(c, id, a, 1, o); const r = rec; rec = null;
