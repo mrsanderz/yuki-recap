@@ -49,7 +49,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 
 ### Save the cards
 
-11. Scroll down to **Your recap cards**. You can add a name, change the period and pick which cards to include, or leave everything as it is. **Ski** / **Snowboard** under the picture switches the gear and the rider.
+11. Scroll down to **Your recap cards**. You can add a name, pick which cards to include, or leave everything as it is. **Ski** / **Snowboard** under the picture switches the gear and the rider.
 12. Tap **Save all and share**. All the cards go into the YukiRecap album in your gallery, and the share sheet opens.
 13. For a story, you can also open Instagram and pick the cards from that album.
 
@@ -63,7 +63,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 2. Save the GPX on your phone. Android asks which app to open it with: choose a file manager app and save it there. Export one file for each day you want.
 3. Open <https://OWNER.github.io/REPO/> and tap **Choose GPX files**.
 4. Select the files you saved. You can select many at once, and a ZIP with GPX files inside works too.
-5. Your cards are made for you. Scroll down to add a name, change the period or pick which cards to include. **Ski** / **Snowboard** under the picture switches the gear and the rider.
+5. Your cards are made for you. Scroll down to add a name, pick which cards to include. **Ski** / **Snowboard** under the picture switches the gear and the rider.
 6. Tap **Save this card** for the one on screen, or save the whole set: the button says **Save all images** on a phone and **Save all as ZIP** on a computer (unpack the ZIP to see the pictures). You can also **Save as video**. Keep the page open while it records.
 
 ### On an iPhone
@@ -81,7 +81,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 
 ## What you get
 
-There are three kinds of period:
+The buttons above the picture switch the period, and each shows its number of ski days. There are three kinds:
 
 - Season: 1 July to 30 June. The 25/26 season is July 2025 to June 2026.
 - Year in review: 1 January to 31 December.
@@ -89,7 +89,7 @@ There are three kinds of period:
 
 You can look at a season that is still going at any time. It is then compared with last season up to the same date only. When you are done for the winter, tick **My season is over**: the cards are marked FINAL and compared with the whole of last season.
 
-The cards are a cover, a map of Japan, a rack with one ski or board per day, distance, a ski calendar, the ski areas you visited, vertical, your biggest day, top speed, a comparison with last season, what time you ski, your rider type and a season pass to finish. Cards without enough data are left out. With only one season of records, for example, there is no comparison card.
+The cards are a cover, a map of Japan, a rack with one ski or board per day, distance, a ski calendar, the ski areas you visited, your tracks, vertical, your biggest day, top speed, a comparison with last season, what time you ski, your rider type and a season pass to finish. Cards without enough data are left out. With only one season of records, for example, there is no comparison card.
 
 ## Questions
 

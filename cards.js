@@ -19,7 +19,7 @@
       vh: '你一共往下滑了', unit: '公尺', fuji: x => `等於從富士山頂滑到海平面 ${x} 次`, fuji1: '差不多是從富士山頂滑到海平面', part: x => `從富士山頂往下滑，已經滑完 ${x}%`, left: x => `還剩 ${x} m`, ten: '一座代表 10 次',
       dh: '你一共滑了', lap: x => `等於繞操場 ${x} 圈`, yam: x => `等於繞山手線 ${x} 圈`, far: (a, b, x) => x ? `等於${a}到${b}直線距離的 ${x} 倍` : `差不多是${a}到${b}的直線距離`, places: [['台北', '台中', 132], ['台北', '高雄', 295], ['東京', '大阪', 403], ['東京', '札幌', 833], ['札幌', '福岡', 1419], ['台北', '東京', 2107]], farDay: '滑最遠的一天', farRun: '最長一趟',
       mapH: n => `點亮了 ${n} 個都道府縣`, map1: n => `點亮了${n}`, mapS: n => `每一個點都是一座去過的雪場，共 ${n} 座`, abroad: n => `海外 ${n} 座`,
-      cmpS: '跟上一季比', cmpY: '跟去年比', sameS: '上一季也只算到同一天', sameY: '去年也只算到同一天', times: x => `${x} 倍`,
+      cmpS: '跟上一季比', cmpY: '跟去年比', sameS: d => `上一季也只算到 ${d}`, sameY: d => `去年也只算到 ${d}`, times: x => `${x} 倍`,
       seaH: '每一季的滑雪天數', resH: n => `你去了 ${n} 座雪場`, res1: '你滑過的路線', more: n => `還有 ${n} 座`, unk: '未命名雪場', unkP: p => `${p}的雪場`, sep: '、',
       calH: '這些日子你在雪上', streak: '最長連滑', firstD: '第一天', busy: '最瘋的月份', less: '落差少', lessD: '滑得少', most: '多', mostD: '多',
       spH: '最快的那一刻', bdH: '最猛的一天', bd1: '你的滑雪日', r1: '第一趟', rn: '最後一趟', go: '出發', up: '搭纜車', down: '滑行',
@@ -40,7 +40,7 @@
       vh: '滑り降りた標高差', unit: 'メートル', fuji: x => `富士山の頂上から海抜0mまで ${x}回分`, fuji1: '富士山の頂上から海抜0mまでとほぼ同じ', part: x => `富士山の頂上から ${x}% 滑り降りたところ`, left: x => `残り ${x} m`, ten: '1つで10回分',
       dh: '滑った距離', lap: x => `400mトラック ${x}周分`, yam: x => `山手線 ${x}周分`, far: (a, b, x) => x ? `${a}〜${b}の直線距離の${x}倍` : `${a}〜${b}の直線距離とほぼ同じ`, places: [['東京', '長野', 178], ['東京', '大阪', 403], ['東京', '札幌', 833], ['札幌', '福岡', 1419], ['札幌', '那覇', 2247]], farDay: 'いちばん長く滑った日', farRun: '最長の1本',
       mapH: n => `${n}都道府県で滑った`, map1: n => `${n}で滑った`, mapS: n => `点は訪れたスキー場、全${n}か所`, abroad: n => `海外 ${n}か所`,
-      cmpS: '昨シーズンと比べて', cmpY: '去年と比べて', sameS: '昨シーズンも同じ日までの記録で比較', sameY: '去年も同じ日までの記録で比較', times: x => `${x}倍`,
+      cmpS: '昨シーズンと比べて', cmpY: '去年と比べて', sameS: d => `昨シーズンも ${d} までの記録で比較`, sameY: d => `去年も ${d} までの記録で比較`, times: x => `${x}倍`,
       seaH: 'シーズン別の滑走日数', resH: n => `${n}か所のゲレンデへ`, res1: '滑ったライン', more: n => `ほか${n}か所`, unk: '名称未設定', unkP: p => `${p}のスキー場`, sep: '、',
       calH: '雪の上にいた日', streak: '最長連続', firstD: '初滑り', busy: 'いちばん滑った月', less: '標高差 小', lessD: '距離 小', most: '大', mostD: '長',
       spH: 'いちばん速かった瞬間', bdH: 'いちばん滑った日', bd1: 'この日の滑走', r1: '1本目', rn: '最後の1本', go: 'スタート', up: 'リフト', down: '滑走',
@@ -61,7 +61,7 @@
       vh: 'You descended', unit: 'metres', fuji: x => `${x} times from Mt. Fuji's summit to the sea`, fuji1: "About Mt. Fuji's summit down to the sea", part: x => `${x}% of the way down Mt. Fuji`, left: x => `${x} m to go`, ten: 'Each one stands for 10',
       dh: 'You covered', lap: x => `${s_(x, 'lap')} of a running track`, yam: x => `${s_(x, 'lap')} of Tokyo's Yamanote line`, far: (a, b, x) => x ? `${x} times ${a} to ${b}, as the crow flies` : `About ${a} to ${b}, as the crow flies`, places: [['Tokyo', 'Nagano', 178], ['Tokyo', 'Osaka', 403], ['Tokyo', 'Sapporo', 833], ['Sapporo', 'Fukuoka', 1419], ['Sapporo', 'Naha', 2247]], farDay: 'Longest day', farRun: 'Longest run',
       mapH: n => `${n} prefectures lit up`, map1: n => `${n} lit up`, mapS: n => `Every dot is a ski area you visited, ${n} in all`, abroad: n => `${n} abroad`,
-      cmpS: 'Against last season', cmpY: 'Against last year', sameS: 'Last season counted up to the same date', sameY: 'Last year counted up to the same date', times: x => `${x}×`,
+      cmpS: 'Against last season', cmpY: 'Against last year', sameS: d => `Last season counted up to ${d}`, sameY: d => `Last year counted up to ${d}`, times: x => `${x}×`,
       seaH: 'Days by season', resH: n => `You visited ${n} ski areas`, res1: 'The lines you took', more: n => `and ${n} more`, unk: 'Unnamed ski area', unkP: p => `Ski area in ${p}`, sep: ', ',
       calH: 'Your days on snow', streak: 'Best streak', firstD: 'First day', busy: 'Busiest month', less: 'less vertical', lessD: 'less distance', most: 'more', mostD: 'more',
       spH: 'Your fastest moment', bdH: 'Your biggest day', bd1: 'Your day on snow', r1: 'First run', rn: 'Last run', go: 'Start', up: 'Lift', down: 'Downhill',
@@ -81,7 +81,7 @@
   const num = x => Math.round(x).toString().replace(/\B(?=(\d{3})+$)/g, ',');
   const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
   const x1 = x => x >= 20 ? num(x) : x.toFixed(1), xs = x => x >= 20 || Math.abs(x - Math.round(x)) < .05 ? num(x) : x.toFixed(1), avg = a => Math.round(a.dist / Math.max(1, a.move) * 3.6);
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3, at = (p, a, b) => ease((p - a) / (b - a));
+  const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = t => 1 - (1 - clamp(t, 0, 1)) ** 3, at = (p, a, b) => ease((p - a) / (b - a));
   const short = n => n.length > 6 ? n.replace(/(スノーリゾート|リゾートスキー場|スキーリゾート|温泉スキー場|高原スキー場|スキー場)$/, m => m.startsWith('温泉') ? '温泉' : m.startsWith('高原') ? '高原' : '').trim() || n : n;
   const two = y => String(y % 100).padStart(2, '0'), label = k => k === 'all' ? 'ALL' : k[0] === 'y' ? k.slice(1) : two(+k.slice(1)) + '/' + two(+k.slice(1) + 1);
   const title = (a, L) => a.key === 'all' ? L.life : a.key[0] === 's' ? L.season : L.recap, dt = d => +d.slice(5, 7) + '/' + +d.slice(8), place = (r, L) => short(r) || nowhere || L.unk;
@@ -120,7 +120,8 @@
   const bg = (c, col) => { c.fillStyle = col; c.fillRect(0, 0, W, H); };
   // Pictures from art.js, decoded by fonts(). A card drawn before that shows plain colour where a picture goes.
   const IMG = {}; let art = null;
-  const scene = (c, k, col, veil) => { bg(c, col); if (IMG[k]) c.drawImage(IMG[k], 0, 0, W, H); if (veil) bg(c, veil); };
+  let cam = 1; // how far the camera has settled while a card comes in
+  const scene = (c, k, col, veil) => { const z = /japan|aerial|jacket/.test(k) ? 1 : 1 + .16 * (1 - cam); bg(c, col); if (IMG[k]) c.drawImage(IMG[k], W / 2 * (1 - z), 1050 * (1 - z), W * z, H * z); if (veil) bg(c, veil); };
   const pic = (c, k, x, y, w, h) => { const i = IMG[k]; if (i) c.drawImage(i, x, y, w, h || w * i.height / i.width); return i ? h || w * i.height / i.width : 0; };
   const loadArt = () => art || (art = (async () => {
     for (let i = 0; !root.ART && i < 600; i++) await new Promise(r => setTimeout(r, 50));
@@ -138,17 +139,19 @@
   const dot = (c, x, y, r, col, ring, lw) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fillStyle = col; c.fill(); if (ring && r > 1) { c.strokeStyle = ring; c.lineWidth = lw; c.stroke(); } };
   const base = (P, y) => [[P[0][0], y], ...P, [last(P)[0], y]]; // a profile standing on the line y
   const path = (c, P, close) => { c.beginPath(); P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); if (close) c.closePath(); };
-  const head = (c, s, col, sub, sc) => { T(c, s, M, 236, 76, 'b', col, { max: IN }); if (sub) T(c, sub, M, 312, 42, 'm', sc || col, { max: IN }); };
+  const head = (c, s, col, sub, sc) => { const d = (1 - cam) * 70, g = c.globalAlpha; c.globalAlpha = g * cam; T(c, s, M, 236 - d, 76, 'b', col, { max: IN }); if (sub) T(c, sub, M, 312 - d, 42, 'm', sc || col, { max: IN }); c.globalAlpha = g; };
   function foot(c, a, o, col, left) {
     const L = TX[lang], t = left || (a.key === 'all' ? L.life : label(a.key) + ' ' + title(a, L)), r = o.sample ? L.sample : 'YUKI RECAP', full = o.name && !left ? o.name + '　' + t : t, room = IN - wide(c, r, 34, 'b') - 40;
     T(c, wide(c, full, 34, 'b') <= room ? full : t, M, H - 84, 34, 'b', col, { max: room }); T(c, r, W - M, H - 84, 34, 'b', col, { al: 'right' });
   }
   // Labelled figures side by side: an even grid when they fit it, otherwise packed, shrinking together. S: [label, value, unit, colour, font]
+  // A finished number on its way up from zero; clock times and words stay as they are. `now` is how far the card has come in.
+  let now = 1; const cnt = (v, q) => { const t = String(v); if (q >= 1 || !/^[\d,]+(\.\d+)?$/.test(t)) return v; const n = +t.replace(/,/g, '') * q, d = (t.split('.')[1] || '').length; return d ? n.toFixed(d) : num(n); };
   function row(c, y, S, col, z = 122, x = M, w = IN) {
     S = S.filter(Boolean); const n = S.length, need = z => S.map(([l, v, u, , k]) => Math.max(wide(c, l, 34, 'm'), wide(c, v, z * (k ? .8 : 1), k || 'n') + (u ? z * .12 + wide(c, u, 40, 'b') : 0)));
     let N = need(z); while (z > 56 && sum(N, q => q) + 44 * (n - 1) > w) N = need(z -= 4);
     const cell = (w + 40) / n, grid = N.every((q, i) => q <= cell - (i < n - 1 ? 44 : 40)), gap = n > 1 ? Math.min(120, (w - sum(N, q => q)) / (n - 1)) : 0; let X = x;
-    S.forEach(([l, v, u, vc, k], i) => { if (grid) X = x + i * cell; T(c, l, X, y, 34, 'm', col); const q = T(c, v, X, y + z * 1.13 - (k ? z * .04 : 0), z * (k ? .8 : 1), k || 'n', vc || col); if (u) T(c, u, X + q + z * .12, y + z * 1.13, 40, 'b', col); X += N[i] + gap; });
+    S.forEach(([l, v, u, vc, k], i) => { if (grid) X = x + i * cell; T(c, l, X, y, 34, 'm', col); const zz = z * (k ? .8 : 1), q = wide(c, v, zz, k || 'n'); T(c, cnt(v, at(now, .1 + i * .12, .7 + i * .12)), X, y + z * 1.13 - (k ? z * .04 : 0), zz, k || 'n', vc || col); if (u) T(c, u, X + q + z * .12, y + z * 1.13, 40, 'b', col); X += N[i] + gap; });
   }
   const spent = (a, L) => a.move < 7200 ? [L.time, Math.max(1, Math.round(a.move / 60)), L.min] : [L.time, x1(a.move / 3600), L.hr];
   function pill(c, a, right, y, L, col = C.rust) { if (!a.open && !a.closed) return 0; const s = a.open ? L.so : L.fin, w = wide(c, s, 34, 'b') + 48; rr(c, right - w, y, w, 60, 30, a.open ? C.gold : col); T(c, s, right - w + 24, y + 42, 34, 'b', a.open ? C.ink : C.snow); return w; }
@@ -160,15 +163,15 @@
   }
 
   function cover(c, a, p, o) {
-    const L = TX[lang], q = at(p, 0, .75); scene(c, 'day', '#5f9ccb'); c.save();
+    const L = TX[lang], q = at(p, 0, .85), w = 1 - q; scene(c, 'day', '#5f9ccb'); c.save();
     if (o.ride === 'board') { // in the air over the slope, its shadow on the snow below
-      c.fillStyle = 'rgba(28,62,100,.26)'; c.filter = 'none'; c.beginPath(); c.ellipse(560, 1640, 250 - 60 * q, 34, -.06, 0, 7); c.fill(); spray(c, 520, 1655, 230, -1, 420, q); pic(c, 'board1', 250 - 160 * (1 - q), 850 + 170 * (1 - q), 680);
-    } else { c.translate(-190 * (1 - q), -150 * (1 - q)); c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); c.ellipse(620, 1642, 330, 26, .04, 0, 7); c.fill(); pic(c, 'ski1', 170, 1070, 790); spray(c, 330, 1650, 330, -1, 900, q); spray(c, 560, 1660, 150, -1, 240, q); }
+      c.fillStyle = 'rgba(28,62,100,.26)'; c.filter = 'none'; c.beginPath(); c.ellipse(560 - 900 * w, 1640, 250 - 60 * q, 34, -.06, 0, 7); c.fill(); spray(c, 520 - 500 * w, 1655, 230, -1, 420, q); c.save(); c.translate(590 - 1000 * w, 1225 + 420 * w - 700 * w * q); c.rotate(-.7 * w); pic(c, 'board1', -340, -375, 680); c.restore();
+    } else { c.translate(-1000 * w, -330 * w); c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); c.ellipse(620, 1642, 330, 26, .04, 0, 7); c.fill(); pic(c, 'ski1', 170, 1070, 790); spray(c, 330, 1650, 330, -1, 900, q); spray(c, 560, 1660, 150, -1, 240, q); }
     c.restore(); flakes(c, 70, p, .7);
     const pw = pill(c, a, W - M, 180, L), full = o.name ? L.named(o.name, title(a, L)) : title(a, L), one = wide(c, full, 76, 'b') * .8 <= IN - (pw && pw + 30), y = one ? 640 : 670;
     if (one) T(c, full, M, 236, 76, 'b', C.snow, { max: IN - (pw && pw + 30) }); else { T(c, o.name, M, 218, 64, 'b', C.snow, { max: IN - (pw && pw + 30) }); T(c, title(a, L), M, 300, 64, 'b', C.snow, { max: IN }); }
-    T(c, label(a.key), M - 6, y, 400, 'n', C.snow, { max: IN }); const n = a.S.reduce((x, s) => x + s.runs.length, 0);
-    T(c, [L.nd(a.days), a.resorts.length > 1 ? L.na(a.resorts.length) : n && L.nr(n)].filter(Boolean).join('　'), M, y + (one ? 96 : 84), 50, 'b', C.snow, { max: IN }); foot(c, a, o, C.ink, span(a));
+    c.globalAlpha = at(p, 0, .3); T(c, label(a.key), M - 6, y - 220 * (1 - at(p, 0, .5)), 400, 'n', C.snow, { max: IN }); c.globalAlpha = at(p, .4, .8); const n = a.S.reduce((x, s) => x + s.runs.length, 0);
+    T(c, [L.nd(Math.max(1, Math.round(a.days * at(p, .35, .95)))), a.resorts.length > 1 ? L.na(Math.max(1, Math.round(a.resorts.length * at(p, .35, .95)))) : n && L.nr(Math.max(1, Math.round(n * at(p, .35, .95))))].filter(Boolean).join('　'), M, y + (one ? 96 : 84), 50, 'b', C.snow, { max: IN }); c.globalAlpha = 1; foot(c, a, o, C.ink, span(a));
   }
 
   function calendar(c, a, p, o) {
@@ -206,7 +209,7 @@
       const G = c.createLinearGradient(0, y1 - 70, 0, y1 + 40); G.addColorStop(0, 'rgba(244,249,253,0)'); G.addColorStop(1, 'rgba(244,249,253,1)');
       c.save(); c.beginPath(); c.rect(0, 0, W, y1); c.clip();
       Q.forEach((d, i) => { const j = r * per + i, e = at(p, j / n * .5, j / n * .5 + .5), h = tall * (.24 + .76 * d[a.main] / mx) * e, x = x0 + i * step, hot = j === best, k = hot ? 1 : [0, 2, 3, 4, 5, 6, 7][(j * 5 + (j / 7 | 0)) % 7], im = IMG[(b ? 'bd' : 'sk') + k]; c.save(); c.translate(x, y1); c.rotate(((j * 37 % 11) - 5) * .0035); c.shadowColor = 'rgba(16,38,59,.35)'; c.shadowBlur = 14; c.shadowOffsetX = 9; if (im) c.drawImage(im, -sw / 2, -h, sw, tall); else { c.fillStyle = hot ? C.hot : C.sea; c.fillRect(-sw / 2, -h, sw, tall); } c.restore(); });
-      c.restore(); if (best >= r * per && best < (r + 1) * per) T(c, lab, clamp(x0 + (best - r * per) * step, M + lw, W - M - lw), y1 - tall - 26, 44, 'b', C.rust, { al: 'center' }); const ry = y1 - Math.min(190, tall * .2); c.save(); c.shadowColor = 'rgba(16,38,59,.4)'; c.shadowBlur = 16; c.shadowOffsetY = 10; pic(c, 'rail', 24, ry, W - 48); c.restore();
+      c.restore(); if (best >= r * per && best < (r + 1) * per && p > .6) T(c, lab, clamp(x0 + (best - r * per) * step, M + lw, W - M - lw), y1 - tall - 26, 44, 'b', C.rust, { al: 'center' }); const ry = y1 - Math.min(190, tall * .2); c.save(); c.shadowColor = 'rgba(16,38,59,.4)'; c.shadowBlur = 16; c.shadowOffsetY = 10; pic(c, 'rail', 24, ry, W - 48); c.restore();
       // the snow they stand in
       c.save(); c.beginPath(); c.moveTo(-20, y1 + 6); for (let i = 0; i <= 40; i++) c.lineTo(i * 27.5 - 10, y1 - 8 - 9 * Math.sin(i * .9 + r) - 6 * Math.sin(i * 2.3)); c.lineTo(W + 20, y1 + 6); c.lineTo(W + 20, r === rows - 1 ? H : y1 + 74); c.lineTo(-20, r === rows - 1 ? H : y1 + 74); c.closePath(); const g = c.createLinearGradient(0, y1 - 20, 0, r === rows - 1 ? H : y1 + 74); g.addColorStop(0, '#ffffff'); g.addColorStop(1, r === rows - 1 ? '#d9e7f3' : 'rgba(236,244,250,0)'); c.fillStyle = g; c.fill(); c.restore();
     }
@@ -238,14 +241,18 @@
   // Tracks pressed into the snow: thin for lifts and walking, bold for skiing.
   function tile(c, S, x, y, w, h, q, lw) {
     c.save(); const g = Math.min(w, h) * .08, st = Math.ceil(sum(S, s => s.track.length) / 5000), A = S.map(s => s.track.filter((t, i, T) => i % st === 0 || i === T.length - 1)), pr = fit(A.reduce((a, t) => a.concat(t), []), x + g, y + g, w - 2 * g, h - 2 * g); c.lineJoin = c.lineCap = 'round';
-    for (const k of [0, 1, 2]) { c.strokeStyle = ['rgba(47,109,154,.55)', '#ffffff', C.hot][k]; c.lineWidth = [lw * .45, lw * 1.7, lw][k]; if (!k) c.setLineDash([lw * 1.6, lw * 1.4]); else c.setLineDash([]); c.beginPath(); A.forEach((T, j) => { const n = T.length * q, ele = S[j].hasEle; for (let i = 1; i < T.length && i <= n; i++) if (ele ? (T[i][4] === 2) === !!k : k) { c.moveTo(...pr(T[i - 1])); c.lineTo(...pr(T[i])); } }); c.stroke(); } c.restore();
+    for (const k of [0, 1, 2]) { c.strokeStyle = ['rgba(47,109,154,.55)', '#ffffff', C.hot][k]; c.lineWidth = [lw * .45, lw * 1.7, lw][k]; if (!k) c.setLineDash([lw * 1.6, lw * 1.4]); else c.setLineDash([]); c.beginPath(); A.forEach((T, j) => { const n = T.length * q, ele = S[j].hasEle; for (let i = 1; i < T.length && i <= n; i++) if (ele ? (T[i][4] === 2) === !!k : k) { c.moveTo(...pr(T[i - 1])); c.lineTo(...pr(T[i])); } }); c.stroke(); } c.setLineDash([]); if (q < 1) for (const T of A) dot(c, ...pr(T[Math.min(T.length - 1, Math.floor(T.length * q))]), lw * 1.5, C.gold, C.ink, lw * .5); c.restore();
   }
+  // The real tracks at one ski area, drawn from first fix to last with a dot at the tip, while the figures below count along.
+  function trail(c, a, p, o, r) {
+    const L = TX[lang], S = a.S.filter(s => s.resort === r.name), run = sum(S, s => s.runs.length), q = at(p, 0, 1), amt = v => a.main === 'vert' ? num(v.vert) + ' m' : x1(v.dist / 1000) + ' km';
+    scene(c, 'snow', '#eef4f9'); head(c, L.res1, C.ink); const nm = split(c, place(r.name, L), 104, 'b', IN).length > 1; tile(c, S.length > 14 ? S.slice(-14) : S, M, 300, IN, nm ? 1010 : 1100, p, S.length > 3 ? 8 : 12);
+    name(c, place(r.name, L), M, 1570, 104, C.ink, IN); T(c, [a.days > 1 ? L.nd(Math.max(1, Math.round(r.days * q))) : dt(a.dates[0]), run && L.nr(Math.max(1, Math.round(run * q))), a.days > 1 && amt({ vert: r.vert * q, dist: r.dist * q })].filter(Boolean).join('　'), M, 1664, 54, 'm', C.ink, { max: IN }); foot(c, a, o, C.ink);
+  }
+  const tracks = (c, a, p, o) => trail(c, a, p, o, a.resorts[0]);
   function places(c, a, p, o) {
-    const L = TX[lang], A = a.resorts, R = A.slice(0, 5), n = R.length, amt = r => a.main === 'vert' ? num(r.vert) + ' m' : x1(r.dist / 1000) + ' km', at_ = r => a.S.filter(s => s.resort === r.name);
-    if (n === 1) {
-      scene(c, 'snow', '#eef4f9'); const r = R[0], S = at_(r), run = sum(S, s => s.runs.length); head(c, L.res1, C.ink); const nm = split(c, place(r.name, L), 104, 'b', IN).length > 1; tile(c, S.length > 14 ? S.slice(-14) : S, M, 300, IN, nm ? 1010 : 1100, at(p, 0, 1), S.length > 3 ? 8 : 12);
-      name(c, place(r.name, L), M, 1570, 104, C.ink, IN); T(c, [a.days > 1 ? L.nd(r.days) : dt(a.dates[0]), run && L.nr(run), a.days > 1 && amt(r)].filter(Boolean).join('　'), M, 1664, 54, 'm', C.ink, { max: IN }); return foot(c, a, o, C.ink);
-    }
+    const L = TX[lang], A = a.resorts, R = A.slice(0, 5), n = R.length, amt = r => a.main === 'vert' ? num(r.vert) + ' m' : x1(r.dist / 1000) + ' km';
+    if (n === 1) return trail(c, a, p, o, R[0]);
     // A signpost in the trees: one arrow per ski area, the most visited on top
     scene(c, 'mist', '#a9cbe3'); const rest = A.slice(5).map(r => place(r.name, L)), top = 330, bot = rest.length ? 1590 : 1680, h = Math.min(262, (bot - top) / n), k = h / 262, y0 = top + (bot - top - h * n) * .35;
     const post = IMG.post; c.save(); c.shadowColor = 'rgba(16,38,59,.4)'; c.shadowBlur = 24; c.shadowOffsetX = 12; if (post) for (let y = y0 + 40; y < bot + 60; y += 290) c.drawImage(post, 0, 0, post.width, Math.min(post.height, (bot + 60 - y) / 296 * post.height), 513, y, 55, Math.min(296, bot + 60 - y)); else { c.fillStyle = '#7a5a43'; c.fillRect(513, y0 + 40, 55, bot + 20 - y0); } c.restore();
@@ -253,7 +260,7 @@
     R.forEach((r, i) => {
       const e = at(p, i * .1, i * .1 + .5), y = y0 + i * h, f = i % 2, w = 980, ph = w * .2135, m = [0, 1, 1, 0, 2][i], col = ['#17293c', '#c8372d', '#2b8f5c'][m]; if (e <= 0) return;
       c.save(); c.globalAlpha = Math.min(1, e * 2); c.translate(W / 2 + (f ? -1 : 1) * (1 - e) * 260, y + ph / 2); c.rotate((f ? 1 : -1) * .012); c.save(); if (f) c.scale(-1, 1); c.shadowColor = 'rgba(16,38,59,.42)'; c.shadowBlur = 26; c.shadowOffsetY = 14; if (!pic(c, 'plank' + m, -w / 2, -ph / 2, w)) { path(c, [[-w / 2, -80], [w * .4, -80], [w / 2, 0], [w * .4, 80], [-w / 2, 80]], true); c.fillStyle = col; c.fill(); } c.restore();
-      const xl = -w / 2 + (f ? 150 : 46), xr = w / 2 - (f ? 46 : 150), d = L.nd(r.days), dw = wide(c, d, 62, 'b'), room = xr - xl - dw - 34, z = 58, nm = place(r.name, L), two_ = split(c, nm, z, 'b', room).length > 1; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 5; c.shadowOffsetY = 2; name(c, nm, xl, two_ ? 60 : 44, two_ ? 50 : z, C.snow, room); T(c, d, xr, 26, 62, 'b', C.snow, { al: 'right' }); T(c, amt(r), xr, 76, 38, 'm', C.snow, { al: 'right' }); c.restore();
+      const xl = -w / 2 + (f ? 150 : 46), xr = w / 2 - (f ? 46 : 150), d = L.nd(Math.max(1, Math.round(r.days * e))), dw = wide(c, d, 62, 'b'), room = xr - xl - dw - 34, z = 58, nm = place(r.name, L), two_ = split(c, nm, z, 'b', room).length > 1; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 5; c.shadowOffsetY = 2; name(c, nm, xl, two_ ? 60 : 44, two_ ? 50 : z, C.snow, room); T(c, d, xr, 26, 62, 'b', C.snow, { al: 'right' }); T(c, amt({ vert: r.vert * e, dist: r.dist * e }), xr, 76, 38, 'm', C.snow, { al: 'right' }); c.restore();
     });
     head(c, L.resH(A.length), C.ink); flakes(c, 90, p, .9);
     if (rest.length) { // the others by name, in up to two lines
@@ -282,26 +289,31 @@
   // Mt. Fuji as rendered: how far down each side of the picture its slope runs
   const FJ = { x: 562, top: 940, foot: 1120 };
   function vertical(c, a, p, o) {
-    const L = TX[lang], q = at(p, 0, .8), f = a.vert / 3776; scene(c, 'fuji', '#8fbbdc'); head(c, L.vh, C.ink);
+    const L = TX[lang], q = at(p, 0, .9), f = a.vert / 3776; scene(c, 'fuji', '#8fbbdc'); head(c, L.vh, C.ink);
     const up0 = figure(c, num(a.vert), num(a.vert * q), 610, 340, C.ink, L.unit, 60);
-    T(c, f < 1 ? L.part(f < .01 ? (f * 100).toFixed(1) : Math.min(99, Math.round(f * 100))) : f < 1.05 ? L.fuji1 : L.fuji(xs(f)), M, 716 - up0, 50, 'b', C.ink, { max: IN });
+    T(c, f < 1 ? L.part(f < .01 ? (f * 100).toFixed(1) : Math.min(99, Math.round(f * 100))) : f < 1.05 ? L.fuji1 : L.fuji(xs(f * (p < 1 ? q : 1))), M, 716 - up0, 50, 'b', C.ink, { max: IN });
     if (f < 1) {
       // less than one Fuji: the way down it so far
       const P = []; for (let i = 0; i <= 200; i++) { const u = i / 200; P.push([FJ.x + 2 + Math.sin(u * 22) * (4 + 110 * u) + u * 10, FJ.top + 8 + (FJ.foot + 170 - FJ.top) * u]); } c.lineCap = c.lineJoin = 'round'; c.setLineDash([2, 22]); path(c, P); c.strokeStyle = 'rgba(23,53,79,.55)'; c.lineWidth = 7; c.stroke(); c.setLineDash([]);
-      const end = Math.max(2, Math.round(200 * f)), D = P.slice(0, Math.max(2, Math.round(200 * f * at(p, .1, .8)))); path(c, D); c.strokeStyle = C.snow; c.lineWidth = 24; c.stroke(); c.strokeStyle = C.hot; c.lineWidth = 14; c.stroke(); const [dx, dy] = last(D); dot(c, dx, dy, 19, C.gold, C.ink, 6);
+      const end = Math.max(2, Math.round(200 * f)), D = P.slice(0, Math.max(2, Math.round(200 * f * at(p, .3, .95)))); path(c, D); c.strokeStyle = C.snow; c.lineWidth = 24; c.stroke(); c.strokeStyle = C.hot; c.lineWidth = 14; c.stroke(); const [dx, dy] = last(D); dot(c, dx, dy, 19, C.gold, C.ink, 6);
       if (p > .7) { c.globalAlpha = at(p, .7, 1); const s = L.left(num(3776 - a.vert)), sw = wide(c, s, 44, 'b') + 48, [ex] = P[end - 1], r = ex + 60 + sw < W - 40; const px = r ? dx + 50 : dx - 50 - sw; rr(c, px, dy - 38, sw, 76, 38, C.ink); T(c, s, px + 24, dy + 16, 44, 'b', C.snow); c.globalAlpha = 1; } return foot(c, a, o, C.ink);
     }
     // a tally under the mountain: one small Fuji per 3,776 m
-    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .05), box = ten ? 200 : 250, ar = IMG.mini ? IMG.mini.height / IMG.mini.width : .3, fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * ar + 14) <= box ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
-    const per = Math.max(5, Math.ceil(N / lines)), gw = IN / per, gh = gw * ar, step = gh + 14, y0 = 1495 + Math.max(0, (box - step * Math.ceil(N / per)) / 2); { const t = step * Math.ceil(N / per) - 14, pad = ten ? 76 : 34; rr(c, M - 34, y0 - 34, IN + 68, t + 34 + pad, 36, 'rgba(18,50,78,.72)'); }
-    for (let i = 0; i < N; i++) { const x = M + (i % per) * gw, y = y0 + Math.floor(i / per) * step, part = F - i, w = gw * .94; if (at(p, i / N * .7, i / N * .7 + .3) < .5) continue; if (part < 1) { c.globalAlpha = .3; pic(c, 'mini', x, y, w); c.globalAlpha = 1; c.save(); c.beginPath(); c.rect(x, y, w * part, gh); c.clip(); pic(c, 'mini', x, y, w); c.restore(); } else pic(c, 'mini', x, y, w); }
+    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .05), tag = N <= 15 ? 58 : 0, box = tag ? 330 : ten ? 200 : 250, ar = IMG.mini ? IMG.mini.height / IMG.mini.width : .3, fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * ar + 14 + tag) <= box + tag ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
+    const per = Math.max(5, Math.ceil(N / lines)), gw = IN / per, gh = gw * ar, step = gh + 14 + tag, R = Math.ceil(N / per), y0 = (tag ? 1756 - R * step : 1495 + Math.max(0, (box - step * R) / 2)); rr(c, M - 34, y0 - 34, IN + 68, step * R - 14 + 34 + (ten ? 76 : tag ? 26 : 34), 36, 'rgba(18,50,78,.72)');
+    // they pop out of the mountain one after another: 1, 2, 3 ...
+    for (let i = 0; i < N; i++) {
+      const s0 = i / N * .8, u = clamp((p - s0) / Math.max(.2, .9 / N), 0, 1); if (p < 1 && u <= 0) continue; const e = p >= 1 ? 1 : ease(u), big = p >= 1 ? 1 : 1 + .7 * Math.sin(Math.PI * u), x = M + (i % per) * gw, y = y0 + Math.floor(i / per) * step, part = Math.min(1, F - i), w = gw * .94, cx = x + w / 2, cy = y + gh / 2;
+      c.save(); c.translate(lerp(FJ.x, cx, e), lerp(FJ.top + 120, cy, e)); c.scale(big * (.3 + .7 * e), big * (.3 + .7 * e)); c.globalAlpha = part < 1 ? .3 : 1; pic(c, 'mini', -w / 2, -gh / 2, w); if (part < 1) { c.globalAlpha = 1; c.beginPath(); c.rect(-w / 2, -gh / 2, w * part, gh); c.clip(); pic(c, 'mini', -w / 2, -gh / 2, w); } c.restore();
+      if (tag && u > .6) T(c, part < 1 ? xs(f) : i + 1, cx, y + gh + 50, 50, 'n', part < 1 ? C.gold : C.snow, { al: 'center' });
+    }
     if (ten) T(c, L.ten, W - M, y0 + step * Math.ceil(N / per) + 32, 32, 'm', C.snow, { al: 'right' }); foot(c, a, o, C.ink);
   }
 
   function speed(c, a, p, o) {
-    const L = TX[lang], s = a.topS, q = at(p, 0, .7), b = o.ride === 'board'; scene(c, 'speed', '#4f93c4'); head(c, L.spH, C.snow);
+    const L = TX[lang], s = a.topS, q = at(p, 0, .75), b = o.ride === 'board'; scene(c, 'speed', '#4f93c4'); head(c, L.spH, C.snow);
     const up = figure(c, a.top.toFixed(1), (a.top * q).toFixed(1), 626, 390, C.snow, 'km/h', 64); T(c, when(a, s.date), M, 730 - up, 56, 'b', C.snow, { max: IN });
-    c.save(); c.translate(-420 * (1 - q), -230 * (1 - q)); // it comes in from the upper left
+    c.save(); c.translate(-1150 * (1 - q), -420 * (1 - q)); // it comes in from the upper left
     c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = -60 + i * 97 % 620, y = 1000 + i * 61 % 640, l = 90 + i * 53 % 260; c.strokeStyle = `rgba(255,255,255,${.25 + i % 4 * .12})`; c.lineWidth = 2 + i % 3 * 2; path(c, [[x - l, y - l * .34], [x, y]]); c.stroke(); }
     c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); c.ellipse(590, 1676, 400, 32, .05, 0, 7); c.fill();
     if (b) { spray(c, 430, 1690, 620, -1, 1300, q); pic(c, 'board2', 330, 890, 520); spray(c, 470, 1690, 330, -1, 1100, q); spray(c, 520, 1700, 210, 1, 360, q); } else { spray(c, 330, 1650, 520, -1, 1300, q); pic(c, 'ski2', 130, 1010, 900); spray(c, 330, 1672, 300, -1, 800, q); spray(c, 640, 1690, 170, -1, 320, q); }
@@ -310,7 +322,7 @@
 
   function bestday(c, a, p, o) {
     const L = TX[lang], B = a.best, one = a.days === 1, N = [...new Set(B.L.map(s => place(s.resort, L)))]; scene(c, 'mist', '#a9cbe3');
-    head(c, one ? L.bd1 : L.bdH, C.ink); const yr = a.key === 'all' ? B.date.slice(0, 4) : '', dw = T(c, dt(B.date), M - 4, 600, 330, 'n', C.rust, { max: IN - (yr && wide(c, yr, 110, 'n') + 24) }), nm = N.join(L.sep), more = split(c, nm, 62, 'b', IN).length > 1 ? 66 : 0; if (yr) T(c, yr, M + dw + 24, 600, 110, 'n', C.ink); name(c, nm, M, 706 + more, 62, C.ink, IN); panel(c, 40, 756 + more * 1.1, W - 80, 1010 - more * 1.1);
+    head(c, one ? L.bd1 : L.bdH, C.ink); const yr = a.key === 'all' ? B.date.slice(0, 4) : '', dw = T(c, dt(B.date), M - 4 - 500 * (1 - cam), 600, 330, 'n', C.rust, { max: IN - (yr && wide(c, yr, 110, 'n') + 24) }), nm = N.join(L.sep), more = split(c, nm, 62, 'b', IN).length > 1 ? 66 : 0; if (yr) T(c, yr, M + dw + 24, 600, 110, 'n', C.ink); name(c, nm, M, 706 + more, 62, C.ink, IN); panel(c, 40, 756 + more * 1.1, W - 80, 1010 - more * 1.1);
     const S = B.L.filter(s => s.hasEle && s.track.length > 1), Q = S.reduce((x, s) => x.concat(s.track), []); if (Q.length) {
       const t0 = Math.min(...Q.map(t => t[3])), t1 = Math.max(...Q.map(t => t[3]), t0 + 2), lo = Math.min(...Q.map(t => t[2])), hi = Math.max(...Q.map(t => t[2]), lo + 1), x0 = M, y0 = 1400, h = 450 - more * .4, X = m => x0 + 6 + (m - t0) / (t1 - t0) * (IN - 12), Y = e => y0 - 14 - (e - lo) / (hi - lo) * h;
       c.fillStyle = '#c9d9e6'; c.fillRect(M, Y(hi) - 1, IN, 3); c.fillRect(M, y0, IN, 3); T(c, `${num(hi)} m`, M, Y(hi) - 18, 36, 'm', C.ink);
@@ -340,17 +352,17 @@
 
   function compare(c, a, p, o) {
     const L = TX[lang], V = a.prev, q = at(p, 0, .8), S = a.key[0] === 's', r = a[a.main] / V[a.main], g = (r - 1) * 100; scene(c, 'chair', '#5f9ccb'); head(c, S ? L.cmpS : L.cmpY, C.snow);
-    const rf = v => r >= 10 ? L.times(x1(r * v)) : (g >= 0 ? '+' : '−') + num(Math.abs(g) * v) + '%'; const up = figure(c, rf(1), rf(q), 610, 340, C.snow); T(c, L[a.main], M, 710 - up, 60, 'b', C.snow); if (V.same) T(c, S ? L.sameS : L.sameY, M, 776 - up, 38, 'm', C.snow, { max: IN });
+    const ag = Math.abs(g), rf = v => ag < .05 ? '±0%' : r >= 10 ? L.times(x1(r * v)) : (g >= 0 ? '+' : '−') + (ag < .95 ? (ag * v).toFixed(1) : num(ag * v)) + '%'; const up = figure(c, rf(1), rf(q), 610, 340, C.snow); T(c, L[a.main], M, 710 - up, 60, 'b', C.snow); if (V.same) T(c, (S ? L.sameS : L.sameY)(dt(V.same)), M, 776 - up, 38, 'm', C.snow, { max: IN });
     const old = label(a.key[0] + (+a.key.slice(1) - 1)), R = [[L.days, a.days, V.days, v => num(v) + (L.day && ' ' + L.day)], [L.runs, a.runs, V.runs, v => num(v) + (L.run && ' ' + L.run)], [L.vert, a.vert, V.vert, v => num(v) + ' m'], [L.dist, a.dist / 1000, V.dist / 1000, v => x1(v) + ' km'], [L.top, a.top, V.top, v => v.toFixed(1) + ' km/h']].filter(x => x[1] && x[2]), y0 = 880, h = Math.min(220, (1760 - y0) / R.length), b = h * .235; panel(c, 40, 822, W - 80, h * R.length + 66);
-    R.forEach(([l, n, m, f], i) => { const y = y0 + i * h, mx = Math.max(n, m), lw = 130, vw = Math.max(wide(c, f(n), 40, 'b'), wide(c, f(m), 40, 'b')) + 20, w = IN - lw - vw; T(c, l, M, y + 34, 40, 'b', C.ink); [[n, C.hot, label(a.key)], [m, C.mid, old]].forEach(([v, col, t], j) => { const yy = y + 50 + j * (b + 10), v2 = Math.max(8, w * v / mx * q); T(c, t, M, yy + b / 2 + 13, 36, 'm', C.ink, { max: lw - 16 }); rr(c, M + lw, yy, v2, b, [0, 8, 8, 0], col); T(c, f(v), M + lw + v2 + 16, yy + b / 2 + 14, 40, j ? 'm' : 'b', C.ink); }); }); foot(c, a, o, C.ink);
+    R.forEach(([l, n, m, f], i) => { const y = y0 + i * h, mx = Math.max(n, m), lw = 130, vw = Math.max(wide(c, f(n), 40, 'b'), wide(c, f(m), 40, 'b')) + 20, w = IN - lw - vw; T(c, l, M, y + 34, 40, 'b', C.ink); [[n, C.hot, label(a.key)], [m, C.mid, old]].forEach(([v, col, t], j) => { const yy = y + 50 + j * (b + 10), v2 = Math.max(8, w * v / mx * q); T(c, t, M, yy + b / 2 + 13, 36, 'm', C.ink, { max: lw - 16 }); rr(c, M + lw, yy, v2, b, [0, 8, 8, 0], col); T(c, f(v * q), M + lw + v2 + 16, yy + b / 2 + 14, 40, j ? 'm' : 'b', C.ink); }); }); foot(c, a, o, C.ink);
   }
 
   // What the goggles see for each rider type: a scene, where to look in it, and the light it is seen in.
   const LENS = { night: ['night', 760, '#1c3f8f', .18], early: ['fuji', 780, '#ff7a3c', .55], explore: ['chair', 640, '#3aa0d8', .18], home: ['day', 720, '#f0a63a', .28], speed: ['speed', 700, '#ff5a2a', .50], grind: ['chair', 560, '#f39a2c', .42], weekend: ['day', 700, '#e0508a', .45], chill: ['mist', 760, '#4fc3d8', .30] };
   function persona(c, a, p, o) {
-    const L = TX[lang], [n, why] = L.type[a.type], q = at(p, 0, .7), [sc, sy, tint, amt] = LENS[a.type], one = a.days === 1; scene(c, 'snow', '#eef4f9'); head(c, L.tyH, C.ink); const nz = Math.min(190, 190 * IN / wide(c, n, 190, 'b')), ny = 268 + nz * .9; T(c, n, M - 4, ny, nz, 'b', C.ink); T(c, why(a), M, ny + 46 + nz * .3, 50, 'm', C.ink, { max: IN });
+    const L = TX[lang], [n, why] = L.type[a.type], q = at(p, .1, .85), [sc, sy, tint, amt] = LENS[a.type], one = a.days === 1; scene(c, 'snow', '#eef4f9'); head(c, L.tyH, C.ink); const nz = Math.min(190, 190 * IN / wide(c, n, 190, 'b')), ny = 268 + nz * .9; c.globalAlpha = at(p, .35, .7); T(c, n, M - 4, ny + 90 * (1 - at(p, .35, .8)), nz, 'b', C.ink); c.globalAlpha = at(p, .6, .95); T(c, why(a), M, ny + 46 + nz * .3, 50, 'm', C.ink, { max: IN });
     // goggles lying on the snow, a slope mirrored in the lens
-    c.save(); c.translate(W / 2, 1070 + 80 * (1 - q)); c.rotate(-.06);
+    c.globalAlpha = 1; c.save(); c.translate(W / 2, 1070 + 1300 * (1 - q)); c.rotate(-.06 + .8 * (1 - q));
     const g = k => { const f = new Path2D(), w = 455 * k, h = 285 * k; f.moveTo(-w * .75, -h); f.bezierCurveTo(-w * .3, -h * 1.12, w * .3, -h * 1.12, w * .75, -h); f.bezierCurveTo(w * 1.05, -h * .95, w * 1.05, h * .1, w * .86, h * .62); f.bezierCurveTo(w * .7, h * 1.08, w * .3, h * 1.02, w * .17, h * .62); f.bezierCurveTo(w * .08, h * .4, -w * .08, h * .4, -w * .17, h * .62); f.bezierCurveTo(-w * .3, h * 1.02, -w * .7, h * 1.08, -w * .86, h * .62); f.bezierCurveTo(-w * 1.05, h * .1, -w * 1.05, -h * .95, -w * .75, -h); f.closePath(); return f; };
     c.save(); c.shadowColor = 'rgba(28,62,100,.55)'; c.shadowBlur = 60; c.shadowOffsetX = 26; c.shadowOffsetY = 46; c.fillStyle = C.ink; c.fill(g(.99)); c.restore();
     c.save(); c.clip(g(.96)); const im = IMG[sc]; c.fillStyle = '#6fa6cf'; c.fillRect(-520, -340, 1040, 680); if (im) c.drawImage(im, 0, sy * im.height / H, im.width, 640 * im.height / H, -500, -300, 1000, 593);
@@ -371,26 +383,27 @@
   }
   function pass(c, a, p, o) {
     // the pass hangs from the zip of a jacket; its blank face is in the picture, turned by 1.6 degrees
-    const L = TX[lang], one = a.days === 1, kind = one ? L.pass1 : a.key === 'all' ? L.passL : a.key[0] === 'y' ? L.passY : L.pass, w = 912, h = 1505, x = -w / 2, y = -h / 2, hh = 430; scene(c, 'jacket', '#1d4b66');
+    const L = TX[lang], one = a.days === 1, kind = one ? L.pass1 : a.key === 'all' ? L.passL : a.key[0] === 'y' ? L.passY : L.pass, w = 912, h = 1505, x = -w / 2, y = -h / 2, hh = 430, sw = (1 - p) ** 2;
+    c.save(); c.translate(540, 960); c.rotate(.06 * sw * Math.sin(p * 14 + 1)); c.scale(1 + .45 * sw, 1 + .45 * sw); c.translate(-540, -960); scene(c, 'jacket', '#1d4b66');
     c.save(); c.translate(540, 1015); c.rotate(1.6 * Math.PI / 180); c.scale(.93, .93); if (!IMG.jacket) rr(c, x, y, w, h, 54, '#f6f9fb'); c.save(); rr(c, x, y, w, h, 54); c.clip(); const im = IMG.speed; c.fillStyle = '#4f93c4'; c.fillRect(x, y, w, hh); if (im) c.drawImage(im, 0, im.height * .30, im.width, im.width * hh / w, x, y, w, hh);
     const G = c.createLinearGradient(0, y, 0, y + hh); G.addColorStop(0, 'rgba(16,48,82,.62)'); G.addColorStop(.5, 'rgba(16,48,82,.10)'); G.addColorStop(1, 'rgba(16,38,59,.72)'); c.fillStyle = G; c.fillRect(x, y, w, hh); c.fillStyle = 'rgba(255,255,255,.62)'; c.fillRect(x, y + hh, w, h - hh); c.fillStyle = C.hot; c.fillRect(x, y + hh, w, 10); c.restore();
     const pw = pill(c, a, x + w - 50, y + 62, L, C.ink), room = w - 106 - (pw ? pw + 30 : 0); if (o.name && split(c, o.name, 52, 'b', room).length > 1) name(c, o.name, x + 56, y + 158, 52, C.snow, room); else { if (o.name) T(c, kind, x + 56, y + 84, 38, 'm', C.snow, { max: room }); T(c, o.name || kind, x + 56, y + (o.name ? 162 : 124), 68, 'b', C.snow, { max: room }); }
     const lw = T(c, one ? dt(a.dates[0]) : label(a.key), x + w - 50, y + hh - 38, 200, 'n', C.snow, { al: 'right', max: 400 }); T(c, L.type[a.type][0], x + 56, y + hh - 42, 58, 'b', C.snow, { max: w - 106 - lw - 36 });
     const time = spent(a, L), ele = a.vert > 0, D = [!one && [L.days, a.days, L.day], ele && [L.runs, num(a.runs), L.run], ele && [L.vert, num(a.vert), 'm'], [L.dist, x1(a.dist / 1000), 'km'], [L.top, a.top.toFixed(1), 'km/h'], one || a.resorts.length < 2 ? time : [L.resorts, a.resorts.length, ''], one && (!ele ? [L.avg, avg(a), 'km/h'] : a.runs > 1 ? [L.longest, x1(a.longest.d / 1000), 'km'] : [L.high, num(a.maxE), 'm'])].filter(Boolean).slice(0, 6);
-    const rows = Math.ceil(D.length / 2), rh = 618 / rows, z = rows > 2 ? 118 : 132, cw = (w - 112 - 40) / 2; D.forEach(([l, v, u], i) => { const gx = x + 56 + (i % 2) * (cw + 40), gy = y + hh + 74 + Math.floor(i / 2) * rh, m = cw - (u ? wide(c, u, 40, 'b') + 16 : 0); T(c, l, gx, gy, 34, 'm', C.ink); const k = T(c, v, gx, gy + z * 1.13, z, 'n', C.ink, { max: m }); if (u) T(c, u, gx + k + 16, gy + z * 1.13, 40, 'b', C.ink); });
+    const rows = Math.ceil(D.length / 2), rh = 618 / rows, z = rows > 2 ? 118 : 132, cw = (w - 112 - 40) / 2; D.forEach(([l, v, u], i) => { const gx = x + 56 + (i % 2) * (cw + 40), gy = y + hh + 74 + Math.floor(i / 2) * rh, m = cw - (u ? wide(c, u, 40, 'b') + 16 : 0); T(c, l, gx, gy, 34, 'm', C.ink); const k = Math.min(m, wide(c, v, z, 'n')); T(c, cnt(v, at(p, .3 + i * .06, .75 + i * .05)), gx, gy + z * 1.13, z, 'n', C.ink, { max: m }); if (u) T(c, u, gx + k + 16, gy + z * 1.13, 40, 'b', C.ink); });
     c.fillStyle = '#c9d9e6'; c.fillRect(x + 56, y + 1092, w - 112, 3); const many = a.resorts.length > 1 && !one, once1 = many && a.resorts[0].days < 2; // nowhere is home yet when every area was visited once
     T(c, once1 ? `${L.bdH}　${dt(a.best.date)}` : many ? L.fav : L.at, x + 56, y + 1150, 34, 'm', C.ink); const home = once1 ? [...new Set(a.best.L.map(s => place(s.resort, L)))].join(L.sep) : a.resorts[0].name || !pref ? place(a.resorts[0].name, L) : pref; T(c, home, x + 56, y + 1226, 64, 'b', C.ink, { max: w - 112 });
-    bars(c, a, x + 56, y + 1286, w - 112, 160); c.restore(); flakes(c, 80, p, .8); foot(c, a, { ...o, name: '' }, C.snow);
+    bars(c, a, x + 56, y + 1286, w - 112, 160); c.restore(); c.restore(); flakes(c, 80, p, .8); foot(c, a, { ...o, name: '' }, C.snow);
   }
 
   // ---- the deck: cards that would be empty or repeat another one are left out, and neighbours never share a picture
-  const CARDS = { cover, map, rack, distance, calendar, places, vertical, bestday, speed, compare, clock, persona, pass };
+  const CARDS = { cover, map, rack, distance, calendar, places, tracks, vertical, bestday, speed, compare, clock, persona, pass };
   const deck = a => {
-    const ele = a.vert > 0, one = a.days === 1, ok = { calendar: !one, rack: a.days > 2 && a.days <= 36, map: Object.keys(a.prefs).length > 0, places: !one || a.runs !== 1, distance: a.dist > 0, vertical: ele, speed: a.top > 0, bestday: ele, clock: !one && a.runs > 0, compare: !one && !!a.prev && a.prev[a.main] > 0 };
-    const order = one && ele ? ['cover', 'bestday', 'map', 'places', 'distance', 'vertical', 'speed', 'persona', 'pass'] : ele ? Object.keys(CARDS) : ['cover', 'map', 'rack', 'distance', 'calendar', 'places', 'speed', 'compare', 'persona', 'pass'];
+    const ele = a.vert > 0, one = a.days === 1, ok = { calendar: !one, rack: a.days > 2 && a.days <= 36, map: Object.keys(a.prefs).length > 0, places: !one || a.runs !== 1, tracks: a.resorts.length > 1, distance: a.dist > 0, vertical: ele, speed: a.top > 0, bestday: ele, clock: !one && a.runs > 0, compare: !one && !!a.prev && a.prev[a.main] > 0 };
+    const order = one && ele ? ['cover', 'bestday', 'map', 'places', 'distance', 'vertical', 'speed', 'persona', 'pass'] : ele ? Object.keys(CARDS) : ['cover', 'map', 'rack', 'distance', 'calendar', 'places', 'tracks', 'speed', 'compare', 'persona', 'pass'];
     return order.filter(k => ok[k] !== false);
   };
-  function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); CARDS[id](c, a, p, o); c.restore(); }
+  function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); now = p; cam = at(p, 0, .6); CARDS[id](c, a, p, o); c.restore(); }
   // Load exactly the glyphs the deck uses, so no card is exported with a fallback face.
   async function fonts(a, o) {
     const pics = loadArt();

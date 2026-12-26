@@ -18,8 +18,8 @@
       steps: [['yukiyama', 'App 更新到 Ver.11.1 以上，從「マイページ」→「滑走・投稿履歴」→「滑走履歴」打開某一天，找到匯出 GPX 的按鈕。Android 會問要用哪個 App 開啟：裝了 Yuki Recap 就直接點它，沒裝就選「檔案」之類可以存檔的 App，存好再回來這裡選。'], ['其他滑雪 App', '只要能匯出帶有時間的 GPX 就可以用。有高度資料才能算出趟數與落差。'], ['手機上選不到檔案？', 'iPhone 先把 GPX 存到「檔案」App，Android 存到「下載」，再回來按「選擇 GPX 檔」。']],
       stepsapp: [['yukiyama', 'App 更新到 Ver.11.1 以上，打開某一天的滑走履歷，匯出 GPX，在跳出的 App 清單點「Yuki Recap」。一次一天，加完再回去匯出下一天。'], ['自動匯入資料夾', '習慣把 GPX 存在同一個資料夾的話，設定一次，之後打開 Yuki Recap 就會自動加入新檔案。'], ['其他滑雪 App', '只要能匯出帶有時間的 GPX 就可以用。有高度資料才能算出趟數與落差。']],
       got: n => n > 1 ? `加入了 ${n} 個滑雪日` : '加好了', had: n => n > 1 ? '這幾天都已經有了' : '這天已經有了', noname: '認不出雪場，可以在下面的「滑雪日」填名字', etc: n => `等 ${n} 座`, back: '回到 yukiyama 加下一天', see: '看我的回顧', auto: '加完自動回 yukiyama', toast: s => `加好了：${s}`, runs: '趟', vert: 'm 落差', dist: 'km 滑行', gone: s => `刪掉了 ${s}`, undo: '復原',
-      names: { cover: '封面', calendar: '日曆', rack: '雪板架', map: '日本地圖', places: '雪場', distance: '距離', vertical: '落差', speed: '最高速度', bestday: '最佳一天', clock: '時段', compare: '和前一季比', persona: '滑雪類型', pass: '雪票' }, use: s => `放進回顧：${s}`, clip: '看影片學怎麼用',
-      sample: '示範資料，加入你的 GPX 就會換掉', play: '播放', pause: '暫停', prev: '上一張', next: '下一張', season: k => K.label(k) + ' 雪季', year: k => K.label(k) + ' 年度回顧', life: '生涯回顧', open: '進行中', done: '已結束', seal: '我這季已經封板了', sea: '雪季', del: '刪除這一天', inc: '列入回顧', ski: '雪場名稱',
+      names: { cover: '封面', calendar: '日曆', rack: '雪板架', map: '日本地圖', places: '雪場', tracks: '滑過的路線', distance: '距離', vertical: '落差', speed: '最高速度', bestday: '最佳一天', clock: '時段', compare: '和前一季比', persona: '滑雪類型', pass: '雪票' }, use: s => `放進回顧：${s}`, clip: '看影片學怎麼用',
+      sample: '示範資料，加入你的 GPX 就會換掉', play: '播放', pause: '暫停', prev: '上一張', next: '下一張', season: k => K.label(k) + ' 雪季', year: k => K.label(k) + ' 年度回顧', life: '生涯回顧', open: '進行中', nday: n => n + ' 天', seal: '我這季已經封板了', sea: '雪季', del: '刪除這一天', inc: '列入回顧', ski: '雪場名稱',
       reading: (i, n) => `讀取中 ${i} / ${n}`, dup: n => `${n} 天已經有了，略過。`, bad: (f, w) => `${f}：${w}`, w: { notgpx: '不是 GPX 檔，請選 .gpx 或 .zip', notime: '裡面沒有時間，不知道是哪天滑的，請改選有時間的 GPX', empty: '軌跡點太少，沒辦法計算，請換一個檔案', badzip: 'ZIP 打不開，請先解壓縮，再選裡面的 GPX', nogpx: 'ZIP 裡沒有 GPX', none: '找不到滑行紀錄（太短，或不是滑雪）', badbackup: '不是 Yuki Recap 的備份檔', x: '讀不到這個檔案，請先存到這台裝置再選一次' },
       wait: '製作中', saved: '已儲存。', no: '沒有儲存成功，請再試一次。', hold: '長按圖片或影片就能儲存', ready: '做好了。再按一下，就能存到相簿或分享。', go: n => n > 1 ? `儲存或分享 ${n} 張` : '儲存或分享', close: '關閉', rec: s => `錄影中，還有 ${s} 秒，請停在這個頁面`, novid: '這個瀏覽器不能錄影片，請改存圖片。', stop: '取消錄影', none: '沒有任何一天列入回顧，請在下面勾選。', sure: '再按一次確認清除', nostore: '這個瀏覽器不能保存紀錄，關掉頁面後要重新加入檔案。',
       nall: '一鍵全部存相簿並分享', nopen: '打開 yukiyama', nofold: '設定自動匯入資料夾', refold: '更換自動匯入資料夾', noyk: '這支手機沒有安裝 yukiyama。', nsaved: '已存到「YukiRecap」相簿。'
@@ -35,8 +35,8 @@
       steps: [['yukiyama', 'アプリをVer.11.1以降に更新し、「マイページ」→「滑走・投稿履歴」→「滑走履歴」から1日を開いて、GPXを書き出します。Androidではどのアプリで開くか聞かれるので、Yuki Recapがあればそれを、なければファイル管理アプリで保存してから、ここで選んでください。'], ['ほかのスキーアプリ', '時刻つきのGPXなら使えます。本数と標高差の計算には標高データが必要です。'], ['スマホでファイルが選べないとき', 'iPhoneは「ファイル」、Androidは「ダウンロード」に保存してから「GPXファイルを選ぶ」を押してください。']],
       stepsapp: [['yukiyama', 'アプリをVer.11.1以降に更新し、滑走履歴を開いてGPXを書き出し、アプリの一覧で「Yuki Recap」を選びます。1日ずつ、戻って次の日を書き出してください。'], ['自動取り込みフォルダ', 'GPXをいつも同じフォルダに保存するなら、一度設定しておくと、Yuki Recapを開いたときに新しいファイルが自動で追加されます。'], ['ほかのスキーアプリ', '時刻つきのGPXなら使えます。本数と標高差の計算には標高データが必要です。']],
       got: n => n > 1 ? `${n}日分を追加しました` : '追加しました', had: n => n > 1 ? 'どれも追加済みです' : 'この日は追加済みです', noname: 'スキー場がわかりません。下の「滑走日」で名前を入力できます', etc: n => `ほか 全${n}か所`, back: 'yukiyamaに戻る', see: 'ふりかえりを見る', auto: '追加したら自動でyukiyamaに戻る', toast: s => `追加しました：${s}`, runs: '本', vert: 'm 標高差', dist: 'km 滑走', gone: s => `${s} を削除しました`, undo: '元に戻す',
-      names: { cover: '表紙', calendar: 'カレンダー', rack: '板ラック', map: '日本地図', places: 'スキー場', distance: '滑走距離', vertical: '標高差', speed: '最高速度', bestday: 'ベストデー', clock: '時間帯', compare: '前シーズンとの比較', persona: '滑走タイプ', pass: 'リフト券' }, use: s => `ふりかえりに入れる：${s}`, clip: '動画で見る使い方',
-      sample: 'サンプルです。GPXを追加すると置き換わります', play: '再生', pause: '一時停止', prev: '前へ', next: '次へ', season: k => K.label(k) + ' シーズン', year: k => K.label(k) + ' 年間ふりかえり', life: '通算ふりかえり', open: '進行中', done: '終了', seal: '今季はもうシーズンアウトした', sea: 'シーズン', del: 'この日を削除', inc: '集計に含める', ski: 'スキー場名',
+      names: { cover: '表紙', calendar: 'カレンダー', rack: '板ラック', map: '日本地図', places: 'スキー場', tracks: '滑ったルート', distance: '滑走距離', vertical: '標高差', speed: '最高速度', bestday: 'ベストデー', clock: '時間帯', compare: '前シーズンとの比較', persona: '滑走タイプ', pass: 'リフト券' }, use: s => `ふりかえりに入れる：${s}`, clip: '動画で見る使い方',
+      sample: 'サンプルです。GPXを追加すると置き換わります', play: '再生', pause: '一時停止', prev: '前へ', next: '次へ', season: k => K.label(k) + ' シーズン', year: k => K.label(k) + ' 年間ふりかえり', life: '通算ふりかえり', open: '進行中', nday: n => n + ' 日', seal: '今季はもうシーズンアウトした', sea: 'シーズン', del: 'この日を削除', inc: '集計に含める', ski: 'スキー場名',
       reading: (i, n) => `読み込み中 ${i} / ${n}`, dup: n => `${n}日分は追加済みのためスキップ。`, bad: (f, w) => `${f}：${w}`, w: { notgpx: 'GPXファイルではありません。.gpx か .zip を選んでください', notime: '時刻がないので、いつの滑走かわかりません。時刻つきのGPXを選んでください', empty: '記録の点が少なすぎます。別のファイルを選んでください', badzip: 'ZIPを開けません。展開して、中のGPXを選んでください', nogpx: 'ZIPにGPXがありません', none: '滑走の記録が見つかりません（短すぎるか、滑走以外の記録です）', badbackup: 'Yuki Recapのバックアップではありません', x: '読み込めませんでした。この端末に保存してから、もう一度選んでください' },
       wait: '作成中', saved: '保存しました。', no: '保存できませんでした。もう一度お試しください。', hold: '長押しで保存できます', ready: 'できました。もう一度押すと、保存や共有ができます。', go: n => n > 1 ? `${n}枚を保存・共有` : '保存・共有', close: '閉じる', rec: s => `録画中、残り${s}秒。このページを開いたままにしてください`, novid: 'このブラウザでは動画を作れません。画像で保存してください。', stop: '録画をやめる', none: '集計する日がありません。下のリストでチェックを入れてください。', sure: 'もう一度押すと消去します', nostore: 'このブラウザでは記録を保存できません。閉じると再追加が必要です。',
       nall: 'すべて保存して共有', nopen: 'yukiyamaを開く', nofold: '自動取り込みフォルダを設定', refold: '自動取り込みフォルダを変更', noyk: 'この端末にyukiyamaが見つかりません。', nsaved: 'アルバム「YukiRecap」に保存しました。'
@@ -52,8 +52,8 @@
       steps: [['yukiyama', 'Update to Ver. 11.1 or later. Open マイページ (My page) > 滑走・投稿履歴 > 滑走履歴, choose a day and export it as GPX. Android asks which app to open it with: tap Yuki Recap if you installed it, otherwise save it with a file manager and choose it here.'], ['Other ski apps', 'Any GPX with timestamps works. Runs and vertical also need elevation.'], ['Phone will not let you pick the file?', 'On iPhone, save the GPX to Files first. On Android, save it to Downloads. Then come back and press Choose GPX files.']],
       stepsapp: [['yukiyama', 'Update to Ver. 11.1 or later, open a day in your ski history, export it as GPX and tap Yuki Recap in the list of apps. It is one day at a time, so go back and export the next.'], ['Auto-import folder', 'If you keep your GPX files in one folder, set it once. New files are added whenever you open Yuki Recap.'], ['Other ski apps', 'Any GPX with timestamps works. Runs and vertical also need elevation.']],
       got: n => `Added ${n} ski day${n > 1 ? 's' : ''}`, had: n => n > 1 ? 'You already have these days' : 'You already have this day', noname: 'Ski area not recognised. You can name it under Ski days', etc: n => `and more, ${n} in all`, back: 'Back to yukiyama', see: 'See my recap', auto: 'Auto-return to yukiyama after adding', toast: s => `Added: ${s}`, runs: 'runs', vert: 'm vertical', dist: 'km skied', gone: s => `Deleted ${s}`, undo: 'Undo',
-      names: { cover: 'cover', calendar: 'calendar', rack: 'rack', map: 'map of Japan', places: 'ski areas', distance: 'distance', vertical: 'vertical', speed: 'top speed', bestday: 'best day', clock: 'time of day', compare: 'against last season', persona: 'skier type', pass: 'lift pass' }, use: s => `Include card: ${s}`, clip: 'Watch how it works',
-      sample: 'Sample data. Add your GPX to replace it', play: 'Play', pause: 'Pause', prev: 'Previous', next: 'Next', season: k => K.label(k) + ' season', year: k => K.label(k) + ' year in review', life: 'All time', open: 'in progress', done: 'complete', seal: 'My season is over', sea: 'Season', del: 'Delete', inc: 'Include', ski: 'ski area',
+      names: { cover: 'cover', calendar: 'calendar', rack: 'rack', map: 'map of Japan', places: 'ski areas', tracks: 'your tracks', distance: 'distance', vertical: 'vertical', speed: 'top speed', bestday: 'best day', clock: 'time of day', compare: 'against last season', persona: 'skier type', pass: 'lift pass' }, use: s => `Include card: ${s}`, clip: 'Watch how it works',
+      sample: 'Sample data. Add your GPX to replace it', play: 'Play', pause: 'Pause', prev: 'Previous', next: 'Next', season: k => K.label(k) + ' season', year: k => K.label(k) + ' year in review', life: 'All time', open: 'in progress', nday: n => n + (n === 1 ? ' day' : ' days'), seal: 'My season is over', sea: 'Season', del: 'Delete', inc: 'Include', ski: 'ski area',
       reading: (i, n) => `Reading ${i} of ${n}`, dup: n => `Skipped ${n} you had already added.`, bad: (f, w) => `${f}: ${w}`, w: { notgpx: 'not a GPX file. Choose a .gpx or .zip', notime: 'no times inside, so the date is unknown. Choose a GPX with times', empty: 'too few track points. Try another file', badzip: 'cannot open this ZIP. Unpack it and choose the GPX files inside', nogpx: 'no GPX inside this ZIP', none: 'no skiing found. It is too short, or not a ski day', badbackup: 'not a Yuki Recap backup', x: 'could not read this file. Save it on this device and choose it again' },
       wait: 'Making your cards…', saved: 'Saved.', no: 'Not saved. Try again.', hold: 'Press and hold to save', ready: 'Ready. Tap once more to save or share.', go: n => n > 1 ? `Save or share ${n} images` : 'Save or share', close: 'Close', rec: s => `Recording, ${s} s left. Keep this page open`, novid: 'This browser cannot make videos. Save images instead.', stop: 'Cancel recording', none: 'No days are ticked. Tick at least one in the list below.', sure: 'Press again to delete', nostore: 'This browser cannot keep records. Add the files again next time.',
       nall: 'Save all and share', nopen: 'Open yukiyama', nofold: 'Set an auto-import folder', refold: 'Change auto-import folder', noyk: 'yukiyama is not installed on this phone.', nsaved: 'Saved to the YukiRecap album.'
@@ -78,12 +78,14 @@
   const css = new Promise(r => { const l = mk('link', { rel: 'stylesheet', crossOrigin: 'anonymous', onload: r, onerror: r, href: 'https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@500;900&family=Noto+Sans+TC:wght@500;900&display=swap' }); document.head.append(l); setTimeout(r, 6000); });
 
   // ---- player; cards the person unticked stay in the strip but are skipped everywhere else
-  const IN = 1700, HOLD = 5200, skip = new Set((ls.get('skip') || '').split(',').filter(Boolean)), on = id => !skip.has(id); let playing = !calm, t0 = 0, raf = 0, still = false, seen = true, rev = 0, drawn = '';
+  const IN = 2800, HOLD = 6000, skip = new Set((ls.get('skip') || '').split(',').filter(Boolean)), on = id => !skip.has(id); let playing = !calm, t0 = 0, raf = 0, still = false, seen = true, rev = 0, drawn = '';
+  // Phones that save power ask for less motion: then nothing moves by itself, but whatever the user taps still plays.
+  let acted = !calm; for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, () => { acted = true; }, { capture: true, passive: true });
   const stamp = () => rev + ':' + cur, step = d => { let i = cur; do i = (i + d + deck.length) % deck.length; while (!on(deck[i])); return i; };
   const fill = now => [...$('bars').children].forEach((b, j) => { b.firstChild.style.width = (seq[j] < cur ? 100 : seq[j] > cur ? 0 : now) + '%'; });
   function show(i, go = true) { if (!deck.length) return; cur = i; t0 = performance.now(); still = !go; [...$('strip').children].forEach((e, j) => e.firstChild.setAttribute('aria-current', j === cur)); cancelAnimationFrame(raf); frame(t0); }
   function frame(now) {
-    if (!stats || busy) return; const e = Math.max(0, now - t0), p = calm || still || !seen ? 1 : Math.min(1, e / IN);
+    if (!stats || busy) return; const e = Math.max(0, now - t0), p = !acted || still || !seen ? 1 : Math.min(1, e / IN);
     if (p < 1 || drawn !== stamp()) { K.draw(cx, deck[cur], stats, p, opt()); drawn = p === 1 ? stamp() : ''; }
     fill(playing ? Math.min(100, e / HOLD * 100) : 100); if (!seen) return; if (playing && e >= HOLD) return show(step(1));
     if (playing || p < 1) raf = requestAnimationFrame(frame);
@@ -96,7 +98,7 @@
   async function thumbs(me) {
     const L = []; for (const id of deck) { const c = mk('canvas', { width: 270, height: 480 }), g = c.getContext('2d'); g.scale(.25, .25); K.draw(g, id, stats, 1, opt()); L.push(c); await tick(); if (me !== job) return; }
     $('strip').replaceChildren(...L.map((c, i) => {
-      const id = deck[i], b = aria(mk('button', { onclick: () => { setPlay(false); show(i, !calm); } }, c), `${i + 1} / ${L.length} ${name(id)}`); b.setAttribute('aria-current', i === cur);
+      const id = deck[i], b = aria(mk('button', { onclick: () => { setPlay(false); show(i); } }, c), `${i + 1} / ${L.length} ${name(id)}`); b.setAttribute('aria-current', i === cur);
       const x = aria(mk('input', { type: 'checkbox', onchange: () => { if (busy) return marks(); x.checked ? skip.delete(id) : skip.add(id); ls.set('skip', [...skip].join()); marks(); show(on(deck[cur]) ? cur : step(1), false); if (playing) show(cur); } }), t().use(name(id)));
       return mk('div', { className: 'th' }, b, mk('label', {}, x, mk('i')));
     })); marks(); document.body.dataset.ready = me;
@@ -108,7 +110,12 @@
     const me = ++job; leap = leap || !!jump; await tick(); if (me !== job) return;
     const own = !fresh(), src = own ? days.filter(d => !d.off) : demo || (demo = E.sample()), ps = E.periods(src), saved = ls.get('period'), today = E.ymd(new Date());
     if (!ps.includes(key)) key = !own ? 's2025' : ps.includes(saved) ? saved : ps[0] || null;
-    $('period').replaceChildren(...ps.map(k => new Option(k === 'all' ? t().life : (k[0] === 'y' ? t().year(k) : t().season(k) + ' · ' + (E.ongoing(k, today) && ls.get('closed') !== k ? t().open : t().done)), k, false, k === key)));
+    // one button for each period with its number of ski days, so that a season with few days is not mistaken for everything
+    const held = document.activeElement && $('period').contains(document.activeElement); $('period').hidden = !own || !ps.length; aria($('period'), t().period);
+    $('period').replaceChildren(...ps.map(k => {
+      const n = new Set(src.filter(d => k === 'all' || (k[0] === 'y' ? d.date.slice(0, 4) : '' + E.seaOf(d)) === k.slice(1)).map(d => d.date)).size, live = k[0] === 's' && E.ongoing(k, today) && ls.get('closed') !== k;
+      const b = mk('button', { onclick: () => { if (busy || k === key) return; key = k; ls.set('period', k); refresh(true); } }, k === 'all' ? t().life : k[0] === 'y' ? t().year(k) : t().season(k), mk('small', { textContent: t().nday(n) + (live ? ' · ' + t().open : '') })); b.dataset.k = k; b.setAttribute('aria-pressed', k === key); return b;
+    })); { const b = $('period').querySelector('[aria-pressed=true]'); if (b) { $('period').scrollLeft = b.offsetLeft - ($('period').clientWidth - b.offsetWidth) / 2; if (held) b.focus({ preventScroll: true }); } }
     stats = key ? E.aggregate(src, key, { closed: ls.get('closed') === key }) : null;
     $('sealbox').hidden = !key || key[0] !== 's' || !E.ongoing(key, today); $('seal').checked = ls.get('closed') === key;
     face(); list(); lock(busy);
@@ -242,10 +249,10 @@
     if (halt) return halt(); const type = window.MediaRecorder && ['video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
     if (!type || !cv.captureStream) return stat(t().novid);
     lock(true); cancelAnimationFrame(raf); await inked; $('vid').disabled = false; $('vid').textContent = t().stop; const c = mk('canvas', { width: 720, height: 1280 }), g = c.getContext('2d'); g.scale(2 / 3, 2 / 3);
-    const L = seq.map(i => deck[i]), o = opt(), st = stats, each = 3000, chunks = []; K.draw(g, L[0], st, 0, o); let r = null, stopped = false;
+    const L = seq.map(i => deck[i]), o = opt(), st = stats, each = 3800, chunks = []; K.draw(g, L[0], st, 0, o); let r = null, stopped = false;
     try {
       const m = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }); m.ondataavailable = e => e.data.size && chunks.push(e.data); const end = new Promise((ok, no) => { m.onstop = ok; m.onerror = no; }); m.start(500); const s = performance.now(); halt = () => { stopped = true; };
-      await new Promise(done => { const step = () => { const e = performance.now() - s, i = Math.floor(e / each); if (stopped || i >= L.length) return done(); K.draw(g, L[i], st, Math.min(1, (e - i * each) / 1500), o); stat(t().rec(Math.ceil((L.length * each - e) / 1000))); requestAnimationFrame(step); }; step(); });
+      await new Promise(done => { const step = () => { const e = performance.now() - s, i = Math.floor(e / each); if (stopped || i >= L.length) return done(); K.draw(g, L[i], st, Math.min(1, (e - i * each) / 2600), o); stat(t().rec(Math.ceil((L.length * each - e) / 1000))); requestAnimationFrame(step); }; step(); });
       m.stop(); await end; if (!stopped) { const b = new Blob(chunks, { type: type.split(';')[0] }); r = await save(`${base()}.${type.includes('mp4') ? 'mp4' : 'webm'}`, b); if (r === 'show') overlay([b]); }
       if (stopped) stat(''); else said(r);
     } catch { stat(t().novid); }
@@ -270,7 +277,7 @@
   $('files').onchange = async e => { await add(e.target.files); e.target.value = ''; };
   addEventListener('dragover', e => { e.preventDefault(); $('drop').className = 'on'; }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('drop').className = ''; }); addEventListener('drop', e => { e.preventDefault(); $('drop').className = ''; add(e.dataTransfer.files); });
   let nt; $('name').value = ls.get('name') || ''; $('name').oninput = () => { ls.set('name', $('name').value); clearTimeout(nt); nt = setTimeout(refresh, 400); };
-  $('period').onchange = () => { key = $('period').value; ls.set('period', key); refresh(true); }; $('seal').onchange = () => { ls.set('closed', $('seal').checked ? key : ''); refresh(); }; $('more').onclick = () => { wide = true; list(); };
+  $('seal').onchange = () => { ls.set('closed', $('seal').checked ? key : ''); refresh(); }; $('more').onclick = () => { wide = true; list(); };
   $('wipe').onclick = async () => { const b = $('wipe'); if (!b.dataset.a) { b.dataset.a = 1; b.textContent = t().sure; setTimeout(() => { delete b.dataset.a; b.textContent = t().wipe; }, 4000); return; } days = []; last = null; key = null; await tx('readwrite', s => s.clear()); if (NA) NA.forget(); msg(''); face(); refresh(true); scrollTo(0, 0); };
   if (window.IntersectionObserver) new IntersectionObserver(L => { const v = L[L.length - 1].isIntersecting; if (v !== seen) { seen = v; if (v && !busy) show(cur, playing); } }).observe($('player'));
 

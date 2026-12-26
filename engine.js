@@ -401,7 +401,7 @@
     const today = now.today || ymd(new Date()); o.open = ongoing(key, today) && !now.closed; o.closed = ongoing(key, today) && !!now.closed;
     if (key !== 'all') { // while a period is still running, compare with the same dates one year earlier
       const lim = `${+today.slice(0, 4) - 1}${today.slice(4)}`, Q = all.filter(s => inPeriod(s, key[0] + (+key.slice(1) - 1)) && (!o.open || s.date <= lim));
-      if (Q.length) o.prev = { same: o.open, days: new Set(Q.map(s => s.date)).size, vert: Q.reduce((a, s) => a + s.vert, 0), dist: Q.reduce((a, s) => a + s.dist, 0), runs: Q.reduce((a, s) => a + s.runs.length, 0), top: Math.max(...Q.map(s => s.top)) };
+      if (Q.length) o.prev = { same: o.open && lim, days: new Set(Q.map(s => s.date)).size, vert: Q.reduce((a, s) => a + s.vert, 0), dist: Q.reduce((a, s) => a + s.dist, 0), runs: Q.reduce((a, s) => a + s.runs.length, 0), top: Math.max(...Q.map(s => s.top)) };
     }
     const by = {}; for (const s of S) (by[seaOf(s)] || (by[seaOf(s)] = new Set())).add(s.date); o.seasons = Object.entries(by).map(([y, d]) => [+y, d.size]).sort((a, b) => a[0] - b[0]);
     const we = dates.filter(d => [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay())).length / o.days;
