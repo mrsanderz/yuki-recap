@@ -185,7 +185,7 @@
     // A climb under 30 m is a bump inside a run, unless the skier comes back to its foot or had been
     // at its top before: then it is a short lift or a magic carpet.
     const near = (i, a, b) => { for (; a <= b; a++) if (far(P, i, a) < 40) return true; return false; }, legs = [];
-    const next = (i, d) => { const t = T[i]; while (T[i + d] > t - 20 && T[i + d] < t + 20) i += d; return i; };
+    const next = (i, d) => { const t = T[i]; while (i + d < n && T[i + d] > t - 20 && T[i + d] < t + 20) i += d; return i; };
     for (let k = 1; k < piv.length; k++) {
       const a = piv[k - 1], b = piv[k], gain = ele[b] - ele[a]; if (b <= a || gain < 8) continue;
       if (Math.min(far(P, a, b), far(P, next(a, -1), next(b, 1))) < Math.max(50, gain)) continue; // the height drifts and the fix jumps while sitting still
@@ -206,7 +206,7 @@
     const fell = (a, b) => { let s = 0; for (let k = 1; k < piv.length && piv[k - 1] < b; k++) s += Math.max(0, -sum(ele, Math.max(a, piv[k - 1]), Math.min(b, piv[k]))); return s; };
     const ski = (a, b, gain) => {
       // Back within 30 m of the same spot two minutes later is a rest or lunch, however much the fix roams meanwhile.
-      const stops = []; for (let p = a; p < b; p++) if (W[p] < 1.2) for (let q = b; T[q] > T[p] + 120; q--) if (far(P, p, q) < 30) { while (far(P, p, q - 1) < far(P, p, q)) q--; rest.fill(1, p + 1, q + 1); stops.push([p, q]); p = q; break; }
+      const stops = []; for (let p = a; p < b; p++) if (W[p] < 1.2) for (let q = b; T[q] > T[p] + 120; q--) if (far(P, p, q) < 30) { while (T[q - 1] > T[p] + 120 && far(P, p, q - 1) < far(P, p, q)) q--; rest.fill(1, p + 1, q + 1); stops.push([p, q]); p = q; break; }
       // The run is over at a stop after which hardly any height is lost, or where a long way on foot begins.
       while (stops.length && fell(stops[stops.length - 1][1], b) < 10) b = stops.pop()[0];
       let q = b; while (q > a && V[q] < 1.8 && (T[q] - T[q - 1] < 30 || D[q] - D[q - 1] < 40)) q--; if (sum(MD, q, b) > 100) b = q;
