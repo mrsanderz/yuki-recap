@@ -177,6 +177,23 @@ public class AppTest {
     for (int i = 0; i < 2; i++) { assertNotNull(fetch("/inbox/" + id)); con.pause().stop().destroy(); settle(); stopped(); start(main()); }
     assertNull(fetch("/inbox/" + id)); assertEquals("still listed, so that the page can name it", Arrays.asList(FILE), names()); a.bridge.done(id); assertEquals(0, onDisk().length);
   }
+  @Test public void oneBadFileDoesNotTakeTheOthersWithIt() throws Exception {
+    Uri[] u = new Uri[9]; for (int i = 0; i < 9; i++) u[i] = Yukiyama.add(i + ".gpx"); start(send(u)); waiting(9); List<String> good = new ArrayList<>(), bad = new ArrayList<>();
+    for (int run = 0; run < 4; run++) {
+      page: for (JSONArray j; (j = new JSONArray(a.bridge.pending())).length() > 0; ) { // app.js reads a whole batch and then takes it apart; 5.gpx kills the page
+        String[] body = new String[j.length()]; for (int i = 0; i < body.length; i++) body[i] = fetch("/inbox/" + j.getJSONObject(i).getInt("id"));
+        for (String b : body) if (b != null && b.endsWith("5.gpx")) break page;
+        for (int i = 0; i < body.length; i++) { (body[i] == null ? bad : good).add(j.getJSONObject(i).getString("name")); a.bridge.done(j.getJSONObject(i).getInt("id")); }
+      }
+      con.pause().stop().destroy(); settle(); stopped(); start(main());
+    }
+    assertEquals(Arrays.asList("5.gpx"), bad); assertEquals(8, good.size()); assertEquals(0, onDisk().length);
+  }
+  boolean folder(int i) throws Exception { return new JSONArray(a.bridge.pending()).getJSONObject(i).getBoolean("folder"); }
+  @Test public void tellsWhatWasJustSentFromTheRest() throws Exception {
+    start(view(Yukiyama.add(FILE))); waiting(1); assertFalse("sent by an app the page may return to", folder(0)); con.pause().stop().destroy(); settle(); stopped();
+    start(main()); assertTrue("left over from last time: opened from the launcher, so stay", folder(0)); pull(); Folder.files.put("a.gpx", 1L); pick(Folder.SKI); settle(); assertTrue(folder(0));
+  }
   @Test public void unreadableFilesAreNamed() throws Exception {
     Yukiyama.names.put("huge", "huge.zip"); Yukiyama.names.put("crash", "crash.gpx"); Yukiyama.names.put("gone", "gone.gpx"); Yukiyama.add("empty", "empty.gpx", new byte[0]);
     start(send(Yukiyama.uri("huge"), Yukiyama.uri("crash"), Yukiyama.uri("gone"), Yukiyama.uri("empty"), Yukiyama.add("good.gpx"))); waiting(5);
@@ -201,9 +218,9 @@ public class AppTest {
     String longest = Inbox.clean("雪".repeat(5000) + ".gpx"); assertEquals(80, longest.length()); assertTrue(longest.endsWith("雪.gpx")); assertFalse(Inbox.clean("🎿".repeat(300) + "a.gpx").contains("?"));
   }
   @Test public void limits() throws Exception {
-    start(main()); Inbox b = MainActivity.inbox; for (int i = 0; i < Inbox.COUNT; i++) assertTrue(b.put("雪".repeat(200) + i + ".gpx", b.copy(new ByteArrayInputStream(new byte[]{1})))); assertFalse(b.put("one too many", b.copy(new ByteArrayInputStream(new byte[]{1})))); assertEquals(Inbox.COUNT, onDisk().length);
+    start(main()); Inbox b = MainActivity.inbox; for (int i = 0; i < Inbox.COUNT; i++) assertTrue(b.put("雪".repeat(200) + i + ".gpx", b.copy(new ByteArrayInputStream(new byte[]{1})), true)); assertFalse(b.put("one too many", b.copy(new ByteArrayInputStream(new byte[]{1})), true)); assertEquals(Inbox.COUNT, onDisk().length);
     int n = 0; for (int k; (k = pull().size()) > 0; n += k) assertTrue(k <= Inbox.BATCH); assertEquals("the page gets all of them, a batch at a time", Inbox.COUNT, n);
-    for (int i = 0; i < 3; i++) { File f = File.createTempFile("part", null, onDisk0()); try (RandomAccessFile r = new RandomAccessFile(f, "rw")) { r.setLength(50L << 20); } assertTrue(b.put(i + ".gpx", f)); } assertEquals("three of 50 MB are too much to hold at once", 1, b.list().size());
+    for (int i = 0; i < 3; i++) { File f = File.createTempFile("part", null, onDisk0()); try (RandomAccessFile r = new RandomAccessFile(f, "rw")) { r.setLength(50L << 20); } assertTrue(b.put(i + ".gpx", f, true)); } assertEquals("three of 50 MB are too much to hold at once", 1, b.list().length());
   }
   static File onDisk0() { return new File(RuntimeEnvironment.getApplication().getNoBackupFilesDir(), "inbox"); }
 
@@ -281,7 +298,7 @@ public class AppTest {
     start(main()); for (int i = 0; i < 12; i++) assertTrue(put("card-" + i + ".png", "image/png", i == 0, picture(i))); assertEquals(12, Media.rows.size()); int k = 0;
     for (Media.Row r : Media.rows.values()) { assertEquals("/external/images/media", r.table); assertEquals("Pictures/YukiRecap", r.v.getAsString("relative_path")); assertEquals("card-" + k + ".png", r.v.getAsString("_display_name")); assertEquals("image/png", r.v.getAsString("mime_type")); assertEquals(0, (int) r.v.getAsInteger("is_pending")); assertArrayEquals(picture(k++), r.bytes()); }
     a.bridge.share(); shadowOf(Looper.getMainLooper()).idle(); Intent c = shadowOf(a).getNextStartedActivity(), s = c.getParcelableExtra(Intent.EXTRA_INTENT); assertEquals(Intent.ACTION_CHOOSER, c.getAction()); assertEquals(Intent.ACTION_SEND_MULTIPLE, s.getAction()); assertEquals("image/*", s.getType());
-    assertEquals(12, s.getParcelableArrayListExtra(Intent.EXTRA_STREAM).size()); for (Intent i : new Intent[]{c, s}) { assertEquals(12, i.getClipData().getItemCount()); assertTrue((i.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0); }
+    assertEquals(12, s.getParcelableArrayListExtra(Intent.EXTRA_STREAM).size()); for (Intent i : new Intent[]{c, s}) { assertEquals(12, i.getClipData().getItemCount()); assertTrue(i.getClipData().getDescription().hasMimeType("image/*")); assertTrue((i.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0); }
     assertTrue(put("film.mp4", "video/mp4", true, picture(99))); assertEquals(13, Media.rows.size()); a.bridge.share(); shadowOf(Looper.getMainLooper()).idle(); s = shadowOf(a).getNextStartedActivity().getParcelableExtra(Intent.EXTRA_INTENT); assertEquals(Intent.ACTION_SEND, s.getAction()); assertEquals("video/*", s.getType()); assertTrue(s.getParcelableExtra(Intent.EXTRA_STREAM).toString().startsWith("content://media/external/video/media/"));
   }
   @Test public void failedSaveLeavesNothingBehind() throws Exception {
@@ -315,14 +332,18 @@ public class AppTest {
       Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); x.setBounds(0, 0, n, n); x.draw(new Canvas(b)); double far = 0; int seen = 0; for (int i = 0; i < n * n; i++) if (Color.alpha(b.getPixel(i % n, i / n)) > 40) { seen++; far = Math.max(far, Math.hypot(i % n + .5 - n / 2., i / n + .5 - n / 2.)); }
       assertTrue("empty", seen > n * n / 20); assertTrue("reaches " + far * 108 / n + " dp from the middle, 33 are safe", far * 108 / n <= 33);
     }
-    if (out != null) { d.setBounds(0, 0, n, n); Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); d.draw(new Canvas(b)); try (OutputStream o = new FileOutputStream(out)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } }
+    if (out != null) { // round, square and themed side by side, to look at
+      Bitmap all = Bitmap.createBitmap(3 * n, n, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(all); c.drawColor(0xFFE8E8E8); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); float r = n / 3f;
+      for (int k = 0; k < 3; k++) { c.save(); c.translate(k * n, 0); android.graphics.Path m = new android.graphics.Path(); if (k == 1) m.addRoundRect(n / 6f, n / 6f, n * 5 / 6f, n * 5 / 6f, r / 2, r / 2, android.graphics.Path.Direction.CW); else m.addCircle(n / 2f, n / 2f, r, android.graphics.Path.Direction.CW); c.clipPath(m); c.drawColor(k == 2 ? 0xFFD3E3FD : 0xFF1238D8); Drawable x = k == 2 ? d.getMonochrome() : d.getForeground(); if (k == 2) x.setTint(0xFF0842A0); x.draw(c); c.restore(); }
+      try (OutputStream o = new FileOutputStream(out)) { all.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
   }
 
   public static void main(String[] x) {
-    JUnitCore j = new JUnitCore(); j.addListener(new RunListener() {
+    JUnitCore j = new JUnitCore(); String only = System.getenv("ONLY"); j.addListener(new RunListener() {
       boolean bad; @Override public void testStarted(Description d) { bad = false; } @Override public void testFailure(Failure f) { bad = true; System.out.println("FAIL " + f.getDescription().getMethodName() + "\n" + f.getTrace().lines().filter(l -> !l.startsWith("\tat ") || l.contains("yukirecap")).limit(12).collect(java.util.stream.Collectors.joining("\n"))); }
       @Override public void testFinished(Description d) { if (!bad) System.out.println("ok   " + d.getMethodName()); }
     });
-    Result r = j.run(AppTest.class); System.out.println(r.getRunCount() + " tests, " + r.getFailureCount() + " failed, " + r.getRunTime() / 1000 + " s"); System.exit(r.wasSuccessful() ? 0 : 1);
+    Result r = only == null ? j.run(AppTest.class) : j.run(Request.aClass(AppTest.class).filterWith(new org.junit.runner.manipulation.Filter() { @Override public boolean shouldRun(Description d) { return d.isSuite() || d.getMethodName().matches(only + "(\\[.*)?"); } @Override public String describe() { return only; } })); System.out.println(r.getRunCount() + " tests, " + r.getFailureCount() + " failed, " + r.getRunTime() / 1000 + " s"); System.exit(r.wasSuccessful() ? 0 : 1);
   }
 }

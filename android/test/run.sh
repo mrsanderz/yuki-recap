@@ -1,6 +1,7 @@
 #!/bin/bash
 # Usage: SDK=/path/to/android-sdk android/test/run.sh [29|35|36 ...]   (needs JDK 21)
 # Tests the app on the JVM with Robolectric: the real manifest, resources and code from a freshly built APK, no phone or emulator.
+# ONLY=name runs one test, ICON=x.png also draws the launcher icon there.
 # The jars in jars.txt (700 MB, mostly three versions of Android itself) are downloaded once into $CACHE.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

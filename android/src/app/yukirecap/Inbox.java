@@ -2,6 +2,7 @@ package app.yukirecap;
 
 import java.io.*;
 import java.util.*;
+import org.json.*;
 
 /**
  * Files waiting for the page. They are copied here the moment they arrive, because the right to read a shared file
@@ -11,7 +12,7 @@ import java.util.*;
 final class Inbox {
   static final long MAX = 80L << 20, ROOM = 500L << 20; // per file and altogether: any app can send files here
   static final int COUNT = 500, BATCH = 50;
-  private final File dir; private final TreeMap<Integer, File> files = new TreeMap<>(); private int next = 1;
+  private final File dir; private final TreeMap<Integer, File> files = new TreeMap<>(); private final Set<Integer> sent = new HashSet<>(); private int next = 1;
 
   Inbox(File d) {
     dir = d; d.mkdirs(); File[] L = d.listFiles(); if (L == null) return;
@@ -39,10 +40,13 @@ final class Inbox {
     } catch (Exception e) { } // the other app decides what is thrown here
     if (f != null) f.delete(); return null;
   }
-  /** Lists a copied file. With null, for one that could not be read, an empty entry lets the page say which one. */
-  synchronized boolean put(String name, File f) {
+  /**
+   * Lists a copied file. With null, for one that could not be read, an empty entry lets the page say which one.
+   * now: another app has just handed it over.
+   */
+  synchronized boolean put(String name, File f, boolean now) {
     File g = new File(dir, next + ".0." + clean(name));
-    try { if (files.size() < COUNT && (f == null ? g.createNewFile() : f.renameTo(g))) { files.put(next++, g); return true; } } catch (IOException e) { }
+    try { if (files.size() < COUNT && (f == null ? g.createNewFile() : f.renameTo(g))) { if (now) sent.add(next); files.put(next++, g); return true; } } catch (IOException e) { }
     if (f != null) f.delete(); return false;
   }
 
@@ -55,11 +59,19 @@ final class Inbox {
     File g = new File(dir, id + "." + (Integer.parseInt(part(f, 1)) + 1) + "." + part(f, 2));
     if (f.renameTo(g)) files.put(id, g); return files.get(id);
   }
-  /** What the page should fetch next, by id: a limited batch, since it holds all of them in memory at once. */
-  synchronized Map<Integer, String> list() {
-    Map<Integer, String> m = new LinkedHashMap<>(); long n = 0;
-    for (Map.Entry<Integer, File> e : files.entrySet()) { if (m.size() == BATCH || (n += e.getValue().length()) > MAX && !m.isEmpty()) break; m.put(e.getKey(), part(e.getValue(), 2)); }
-    return m;
+  /**
+   * What the page should fetch next: a limited batch, since it holds all of them in memory at once. One that was served
+   * before goes alone, so that if the page died over a batch, only the file that did it is given up. "folder" is false
+   * for a file just sent by another app: the page may then return there by itself.
+   */
+  synchronized JSONArray list() throws JSONException {
+    JSONArray a = new JSONArray(); long n = 0;
+    for (Map.Entry<Integer, File> e : files.entrySet()) {
+      File f = e.getValue(); boolean again = !part(f, 1).equals("0"); n += f.length();
+      if (a.length() > 0 && (again || a.length() == BATCH || n > MAX)) break;
+      a.put(new JSONObject().put("id", e.getKey()).put("name", part(f, 2)).put("folder", !sent.contains(e.getKey()))); if (again) break;
+    }
+    return a;
   }
   synchronized void remove(int id) { File f = files.remove(id); if (f != null) f.delete(); }
   synchronized void clear() { for (File f : files.values()) f.delete(); files.clear(); }

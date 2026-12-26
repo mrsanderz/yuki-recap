@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
   void take(List<Uri> L) {
     // only content:// - a file:// path could point back into this app's own storage
     L.removeIf(u -> u == null || !"content".equals(u.getScheme())); if (L.isEmpty()) return;
-    new Thread(() -> { for (Uri u : new LinkedHashSet<>(L)) if (!inbox.put(name(u), inbox.copy(open(u)))) break; tell(); }).start();
+    new Thread(() -> { for (Uri u : new LinkedHashSet<>(L)) if (!inbox.put(name(u), inbox.copy(open(u)), true)) break; tell(); }).start();
   }
   InputStream open(Uri u) { try { return getContentResolver().openInputStream(u); } catch (Exception e) { return null; } }
   String name(Uri u) {
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
       while (c != null && c.moveToNext() && inbox.size() < Inbox.BATCH && t.equals(prefs.getString("tree", null))) {
         String nm = c.getString(1), key = c.getString(0) + "@" + c.getLong(2);
         if (nm == null || !TRACK.matcher(nm).matches() || seen.contains(key)) continue;
-        if (c.getLong(3) <= Inbox.MAX) { File f = inbox.copy(open(DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))); if (f == null || !inbox.put(nm, f)) continue; } // not readable now: next time
+        if (c.getLong(3) <= Inbox.MAX) { File f = inbox.copy(open(DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))); if (f == null || !inbox.put(nm, f, false)) continue; } // not readable now: next time
         seen.add(key);
       }
     } catch (SecurityException e) { leave(); tell(); } // access was taken back
@@ -158,11 +158,8 @@ public class MainActivity extends Activity {
   final class Bridge {
     final ArrayList<Uri> saved = new ArrayList<>(); Uri cur; OutputStream out; String mime = "";
 
-    @JavascriptInterface public String pending() {
-      JSONArray a = new JSONArray();
-      for (Map.Entry<Integer, String> e : inbox.list().entrySet()) try { a.put(new JSONObject().put("id", e.getKey()).put("name", e.getValue())); } catch (JSONException x) { }
-      return a.toString();
-    }
+    /** [{id, name, folder}]: the page reads /inbox/id and then calls done(id). */
+    @JavascriptInterface public String pending() throws JSONException { return inbox.list().toString(); }
     @JavascriptInterface public void done(int id) { inbox.remove(id); if (inbox.size() == 0) io.execute(MainActivity.this::scan); }
     @JavascriptInterface public void folder() { runOnUiThread(() -> { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), TREE); } catch (ActivityNotFoundException e) { } }); }
     @JavascriptInterface public boolean hasFolder() { return prefs.contains("tree"); }
@@ -189,7 +186,7 @@ public class MainActivity extends Activity {
       if (saved.isEmpty()) return; ArrayList<Uri> L = new ArrayList<>(saved);
       Intent i = new Intent(L.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND).setType(mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       if (L.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, L); else i.putExtra(Intent.EXTRA_STREAM, L.get(0));
-      ClipData c = ClipData.newRawUri("", L.get(0)); for (int k = 1; k < L.size(); k++) c.addItem(new ClipData.Item(L.get(k))); i.setClipData(c); // the grant covers only what is in here
+      ClipData c = new ClipData(null, new String[]{mime}, new ClipData.Item(L.get(0))); for (int k = 1; k < L.size(); k++) c.addItem(new ClipData.Item(L.get(k))); i.setClipData(c); // the grant covers only what is in here
       go(Intent.createChooser(i, null));
     }
 
