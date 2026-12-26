@@ -140,6 +140,7 @@ public class AppTest {
     for (String t : new String[]{"application/x-something", "application/vnd.gpx", "image/png", null}) assertTrue("path with type " + t, offered(view(gpx, t)));
     // FileProvider roots often spell out the whole path, package name included
     for (String p : new String[]{"/root/data/user/0/jp.co.kdl.yukiyama/files/", "/external_files/Android/data/jp.co.kdl.yukiyama/cache/1.2/"}) for (String t : new String[]{"application/x-something", null}) assertTrue(p, offered(view("content://p" + p + FILE, t)));
+    // only the patterns are tried here: Robolectric reads the manifest with Android's old parser, which skips pathSuffix
     assertTrue(offered(new Intent(Intent.ACTION_SEND).setType(GPX))); assertTrue(offered(new Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/octet-stream"))); assertTrue(offered(view(gpx, GPX).addCategory(Intent.CATEGORY_BROWSABLE)));
   }
   @Test public void notOfferedForOtherThings() {
@@ -170,6 +171,10 @@ public class AppTest {
     con.recreate(); a = con.get(); settle(); assertEquals("rebuilt, for example for a new language", 0, MainActivity.inbox.size());
     con.pause().stop().destroy(); settle(); stopped(); start(new Intent(i).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)); settle(); Thread.sleep(50); assertEquals("reopened from Recents", 0, MainActivity.inbox.size()); assertEquals(1, Yukiyama.opened);
     con.pause().newIntent(view(Yukiyama.uri(FILE))).resume(); waiting(1); // but the user may well send the same file twice
+  }
+  @Test public void nextDayAfterTheAppWasKilledInTheBackground() throws Exception {
+    Yukiyama.add("day1.gpx"); con = Robolectric.buildActivity(MainActivity.class, view(Yukiyama.uri("day1.gpx"))); a = con.create(new Bundle()).start().newIntent(view(Yukiyama.add("day2.gpx"))).resume().visible().get(); // the system brings the old intent and the saved state back, then the new intent
+    waiting(1); settle(); assertEquals(Arrays.asList("day2.gpx"), names()); assertFalse(folder(0));
   }
   @Test public void leftoversAfterRestart() throws Exception {
     start(send(Yukiyama.add("a.gpx"), Yukiyama.add("b.gpx"))); waiting(2); int last = id(1); con.pause().stop().destroy(); settle();
@@ -247,6 +252,7 @@ public class AppTest {
   }
   @Test public void folderChangedAndForgotten() throws Exception {
     Folder.files.put("a.gpx", 1L); start(main()); pick(Uri.parse("content://docs/tree/primary%3Aold")); pick(Folder.SKI); settle(); List<UriPermission> p = a.getContentResolver().getPersistedUriPermissions(); assertEquals(1, p.size()); assertEquals(Folder.SKI, p.get(0).getUri()); assertEquals(1, pull().size());
+    a.leave("content://docs/tree/primary%3Aold"); assertTrue("a late answer about the old folder does not touch the new one", a.bridge.hasFolder());
     a.bridge.forget(); assertFalse(a.bridge.hasFolder()); settle(); assertEquals(0, a.getContentResolver().getPersistedUriPermissions().size()); pick(Folder.SKI); settle(); assertEquals("after a wipe it all comes in again", 1, pull().size());
   }
   @Test public void folderFilesThatCannotBeRead() throws Exception {
@@ -260,7 +266,10 @@ public class AppTest {
     String csp = r.getResponseHeaders().get("Content-Security-Policy"); assertTrue(csp.contains("script-src 'self';")); assertTrue(csp.contains("frame-src 'none'"));
     java.util.regex.Matcher m = java.util.regex.Pattern.compile("<script\\b([^>]*)>").matcher(html); int n = 0; while (m.find()) { n++; String src = m.group(1).replaceAll(".*src=\"([^\"]*)\".*", "$1"); assertNotNull("not in the APK, or an inline script, which the app blocks: " + m.group(1), fetch("/" + src)); assertEquals("text/javascript", get("https://appassets.androidplatform.net/" + src, false).getMimeType()); }
     assertTrue(n >= 4); assertFalse("inline handlers are blocked too", html.matches("(?s).*<[^>]+\\son[a-z]+=.*"));
-    assertNull("fonts come from the network", get("https://fonts.googleapis.com/css2", false)); assertEquals("no other site can take the page's place", 404, get("https://example.com/", true).getStatusCode());
+    r = get("https://fonts.googleapis.com/css2?family=Anton", false); assertEquals("text/css", r.getMimeType()); assertEquals("https://appassets.androidplatform.net", r.getResponseHeaders().get("Access-Control-Allow-Origin"));
+    m = java.util.regex.Pattern.compile("url\\(([^)]*)\\)").matcher(new String(r.getData().readAllBytes(), "UTF-8")); n = 0; while (m.find()) { n++; WebResourceResponse f = get(m.group(1), false); assertEquals("font/woff2", f.getMimeType()); assertTrue(f.getData().readAllBytes().length > 9000); }
+    assertEquals(5, n); assertEquals("nothing goes out", 404, get("https://fonts.gstatic.com/a.woff2", false).getStatusCode());
+    String[] asked = a.getPackageManager().getPackageInfo(a.getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions; assertTrue("no permissions at all", asked == null || asked.length == 0); assertEquals("no other site can take the page's place", 404, get("https://example.com/", true).getStatusCode());
     WebSettings s = a.web.getSettings(); assertFalse(s.getAllowFileAccess()); assertFalse(s.getAllowContentAccess()); assertTrue(s.getDomStorageEnabled());
   }
   @Test public void linksOpenInTheBrowser() {
@@ -302,7 +311,7 @@ public class AppTest {
   @Test public void savesAndSharesTwelvePictures() throws Exception {
     start(main()); for (int i = 0; i < 12; i++) assertTrue(put("card-" + i + ".png", "image/png", i == 0, picture(i))); assertEquals(12, Media.rows.size()); int k = 0;
     for (Media.Row r : Media.rows.values()) { assertEquals("/external/images/media", r.table); assertEquals("Pictures/YukiRecap", r.v.getAsString("relative_path")); assertEquals("card-" + k + ".png", r.v.getAsString("_display_name")); assertEquals("image/png", r.v.getAsString("mime_type")); assertEquals(0, (int) r.v.getAsInteger("is_pending")); assertArrayEquals(picture(k++), r.bytes()); }
-    a.bridge.share(); shadowOf(Looper.getMainLooper()).idle(); Intent c = shadowOf(a).getNextStartedActivity(), s = c.getParcelableExtra(Intent.EXTRA_INTENT); assertEquals(Intent.ACTION_CHOOSER, c.getAction()); assertEquals(Intent.ACTION_SEND_MULTIPLE, s.getAction()); assertEquals("image/*", s.getType());
+    a.bridge.share(); shadowOf(Looper.getMainLooper()).idle(); Intent c = shadowOf(a).getNextStartedActivity(), s = c.getParcelableExtra(Intent.EXTRA_INTENT); assertEquals(Intent.ACTION_CHOOSER, c.getAction()); assertEquals(Intent.ACTION_SEND_MULTIPLE, s.getAction()); assertEquals("image/*", s.getType()); assertEquals("not offered to itself", a.getComponentName(), c.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS)[0]);
     assertEquals(12, s.getParcelableArrayListExtra(Intent.EXTRA_STREAM).size()); for (Intent i : new Intent[]{c, s}) { assertEquals(12, i.getClipData().getItemCount()); assertTrue(i.getClipData().getDescription().hasMimeType("image/*")); assertTrue((i.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0); }
     assertTrue(put("film.mp4", "video/mp4", true, picture(99))); assertEquals(13, Media.rows.size()); a.bridge.share(); shadowOf(Looper.getMainLooper()).idle(); s = shadowOf(a).getNextStartedActivity().getParcelableExtra(Intent.EXTRA_INTENT); assertEquals(Intent.ACTION_SEND, s.getAction()); assertEquals("video/*", s.getType()); assertTrue(s.getParcelableExtra(Intent.EXTRA_STREAM).toString().startsWith("content://media/external/video/media/"));
   }

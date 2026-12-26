@@ -4,10 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BT=$(ls -d "$SDK"/build-tools/* | tail -1); JAR=$(ls "$SDK"/platforms/*/android.jar | tail -1); OUT=${OUT:-dist/yuki-recap.apk}; O=$(mktemp -d); trap 'rm -rf "$O"' EXIT
-# the page and every script it loads
-mkdir -p "$O/assets" "$O/classes" "$(dirname "$OUT")"; cp index.html $(grep -oE 'src="[^":]+\.js"' index.html | cut -d'"' -f2) "$O/assets/"
+# the page, every script it loads, and the fonts with their licences
+mkdir -p "$O/assets" "$O/classes" "$(dirname "$OUT")"; cp index.html $(grep -oE 'src="[^":]+\.js"' index.html | cut -d'"' -f2) "$O/assets/"; cp -r android/fonts "$O/assets/"
 "$BT/aapt2" compile --dir android/res -o "$O/res.zip"
-"$BT/aapt2" link -o "$O/a.apk" -I "$JAR" --manifest android/AndroidManifest.xml -A "$O/assets" "$O/res.zip"
+"$BT/aapt2" link -0 .woff2 -o "$O/a.apk" -I "$JAR" --manifest android/AndroidManifest.xml -A "$O/assets" "$O/res.zip"
 javac -nowarn --release 11 -cp "$JAR" -d "$O/classes" $(find android/src -name '*.java')
 "$BT/d8" --release --min-api 29 --lib "$JAR" --output "$O" $(find "$O/classes" -name '*.class')
 (cd "$O" && zip -qj a.apk classes.dex)

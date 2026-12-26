@@ -11,7 +11,7 @@ import org.json.*;
  */
 final class Inbox {
   static final long MAX = 80L << 20, ROOM = 500L << 20; // per file and altogether: any app can send files here
-  static final int COUNT = 500, BATCH = 50;
+  static final int COUNT = 500, BATCH = 100; // in all, and at a time
   private final File dir; private final TreeMap<Integer, File> files = new TreeMap<>(); private final Set<Integer> sent = new HashSet<>(); private int next = 1;
 
   Inbox(File d) {
@@ -67,9 +67,8 @@ final class Inbox {
   synchronized JSONArray list() throws JSONException {
     JSONArray a = new JSONArray(); long n = 0;
     for (Map.Entry<Integer, File> e : files.entrySet()) {
-      File f = e.getValue(); boolean again = !part(f, 1).equals("0"); n += f.length();
-      if (a.length() > 0 && (again || a.length() == BATCH || n > MAX)) break;
-      a.put(new JSONObject().put("id", e.getKey()).put("name", part(f, 2)).put("folder", !sent.contains(e.getKey()))); if (again) break;
+      File f = e.getValue(); if (a.length() == BATCH || (n += f.length()) > MAX && a.length() > 0) break;
+      a.put(new JSONObject().put("id", e.getKey()).put("name", part(f, 2)).put("folder", !sent.contains(e.getKey()))); if (!part(f, 1).equals("0")) break;
     }
     return a;
   }
