@@ -298,7 +298,9 @@
   function speed(c, a, p, o) {
     const L = TX[lang], s = a.topS, q = at(p, 0, .8); bg(c, C.red); head(c, L.spH, C.snow);
     figure(c, a.top.toFixed(1), (a.top * q).toFixed(1), 626, 390, C.snow, 'km/h', 64); T(c, `${when(a, s.date)}　${place(s.resort, L)}`, M, 730, 48, 'm', C.snow, { max: IN });
-    const P = quick(s), pr = fit(P, M + 60, 850, IN - 120, 760), D = P.map(pr), n = (P.length - 1) * at(p, .1, 1); let b = 0; P.forEach((t, i) => { if (t[2] > P[b][2]) b = i; }); c.lineCap = 'round'; c.strokeStyle = C.snow;
+    // turned so that the run always starts top right and ends bottom left: downhill is down, and it fills the card
+    const P = quick(s), [lo, la] = P[0], k = Math.cos(la * Math.PI / 180), R = P.map(t => [(t[0] - lo) * k, t[1] - la]), [ex, ey] = last(R), len = R.reduce((m, t, i) => i ? m + Math.hypot(t[0] - R[i - 1][0], t[1] - R[i - 1][1]) : 0, 0), g = Math.hypot(ex, ey) > len * .3 ? Math.atan2(-1, -.8) - Math.atan2(ey, ex) : 0, [cs, sn] = [Math.cos(g), Math.sin(g)];
+    const Q = R.map(([x, y]) => [x * cs - y * sn, x * sn + y * cs]), D = Q.map(fit(Q, M + 50, 840, IN - 100, 780)), n = (P.length - 1) * at(p, .1, 1); let b = 0; P.forEach((t, i) => { if (t[2] > P[b][2]) b = i; }); c.lineCap = 'round'; c.strokeStyle = C.snow;
     let Z = D.map((q, i) => [q[0], q[1], Math.min(P[i][2], a.top), i]); for (let k = 0; k < 3; k++) { const N = [Z[0]]; for (let i = 1; i < Z.length; i++) for (const f of [.25, .75]) N.push(Z[i].map((v, j) => Z[i - 1][j] + (v - Z[i - 1][j]) * f)); N.push(last(Z)); Z = N; } // corners cut three times
     let bp = Z[0]; for (let i = 1; i < Z.length && Z[i][3] <= n; i++) { c.lineWidth = 6 + 50 * (Z[i][2] / a.top) ** 2; path(c, [Z[i - 1], Z[i]]); c.stroke(); if (Math.abs(Z[i][3] - b) < Math.abs(bp[3] - b)) bp = Z[i]; }
     if (n >= b - .01) dot(c, bp[0], bp[1], 34 * at(p, .1 + .8 * b / D.length, 1), C.yellow, C.ink, 10); T(c, L.spS, M, 1731, 42, 'm', C.snow); foot(c, a, o, C.snow);
