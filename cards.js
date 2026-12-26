@@ -120,6 +120,7 @@
   const bg = (c, col) => { c.fillStyle = col; c.fillRect(0, 0, W, H); };
   const rr = (c, x, y, w, h, r, col) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (col) { c.fillStyle = col; c.fill(); } };
   const dot = (c, x, y, r, col, ring, lw) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fillStyle = col; c.fill(); if (ring && r > 1) { c.strokeStyle = ring; c.lineWidth = lw; c.stroke(); } };
+  const base = (P, y) => [[P[0][0], y], ...P, [last(P)[0], y]]; // a profile standing on the line y
   const path = (c, P, close) => { c.beginPath(); P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); if (close) c.closePath(); };
   const head = (c, s, col, sub, sc) => { T(c, s, M, 236, 76, 'b', col, { max: IN }); if (sub) T(c, sub, M, 312, 42, 'm', sc || col, { max: IN }); };
   function foot(c, a, o, col, left) {
@@ -149,7 +150,7 @@
       for (let i = 1; i <= T.length; i++) if (T[i - 1][4] === 2 && (i === T.length || T[i][4] !== 2)) {
         const Q = T.slice(a, i), P = []; let d = 0; a = i - 1; if (Q.length < 3) continue; Q.forEach((q, j) => { if (j) d += Math.hypot((q[0] - Q[j - 1][0]) * k, q[1] - Q[j - 1][1]) * 111320; P.push([d, q[2]]); });
         const hi = Math.max(...P.map(q => q[1])), bot = last(P)[1]; if (hi - bot < 5) continue; if (hi - P[0][1] < (hi - bot) * .2) P.unshift([-d * .55, bot]); // the first lift ride is not in the track
-        const w = d - P[0][0], e0 = P[0][1], v = even(P, 90).map((v, j) => Math.max(0, v - e0 - (bot - e0) * j / 89)), m = v.map((_, j) => sum(v.slice(Math.max(0, j - 2), j + 3), q => q) / v.slice(Math.max(0, j - 2), j + 3).length), t = Math.max(...m); o.push({ w, h: hi - bot, s, v: m.map(q => q / t), k: m.indexOf(t) });
+        const w = d - P[0][0], e0 = P[0][1], v = even(P, 90).map((v, j) => Math.max(0, v - e0 - (bot - e0) * j / 89)), m = v.map((_, j) => sum(v.slice(Math.max(0, j - 2), j + 3), q => q) / v.slice(Math.max(0, j - 2), j + 3).length), t = Math.max(...m); if (t > 0 && d > 0) o.push({ w, h: hi - bot, s, v: m.map(q => q / t), k: m.indexOf(t) });
       } }
     return o;
   }
@@ -157,7 +158,7 @@
   // The mountains of the cover, the goggles and the pass, tallest first: one per run for a trip of up to three days, otherwise one per day.
   // Without any elevation they are plain mountains, one per day, as high as the day was long.
   const memo = new WeakMap(), once = (a, f) => memo.get(a) || (memo.set(a, f(a)), memo.get(a));
-  const plain = (d, i) => { const k = 32 + i * 37 % 24, v = Array.from({ length: 90 }, (_, j) => { const t = j <= k ? j / k : (89 - j) / (89 - k); return Math.max(0, t * .96 + t * (1 - t) * .3 * Math.sin(t * 8 + i * 2) + (t > .93 ? .04 : t * .043)); }), m = Math.max(...v); return { h: d.dist, w: d.dist * (5 + i * 7 % 3), v: v.map(x => x / m), k: v.indexOf(m) }; };
+  const plain = (d, i) => { const k = 32 + i * 37 % 24, v = Array.from({ length: 90 }, (_, j) => { const t = j <= k ? j / k : (89 - j) / (89 - k); return Math.max(0, t * .96 + t * (1 - t) * .3 * Math.sin(t * 8 + i * 2) + (t > .93 ? .04 : t * .043)); }), m = Math.max(...v); const h = Math.max(1, d.dist); return { h, w: h * (5 + i * 7 % 3), v: v.map(x => x / m), k: v.indexOf(m) }; };
   const range = a => {
     const few = a.days <= 3, R = few ? hills(a.S) : a.byDay.map(d => { const h = hills(d.L); return h.length ? { ...maxBy(h, q => q.h), h: d.vert } : null; }).filter(Boolean), Q = R.length ? R : a.byDay.map(plain);
     return { few, all: R.length === (few ? a.runs : a.days), Q: Q.sort((x, y) => y.h - x.h) };
@@ -168,8 +169,8 @@
     Q.forEach((q, i) => {
       const u = n > 1 ? i / (n - 1) : 0, e = at(p, i / n * .55, i / n * .55 + .45), rel = q.h / Q[0].h, h = (y1 - y0) * (i ? .86 - .3 * u - .3 * (1 - rel) : 1) * e, w = h * clamp(q.w / q.h / 5.5, .8, 1.25) * 1.75, x = n === 1 ? W * .46 : W * (.02 + .96 * ((.7 + i * .618) % 1)), k = q.k;
       const P = q.v.map((v, j) => [x + w * (j - k) / 89, y1 - v * h]), tip = P[k]; c.lineJoin = 'round';
-      path(c, P, true); c.fillStyle = i ? C.blue : C.red; c.fill(); path(c, [...P.slice(k), ...[[.02, 0], [.05, .2], [-.01, .38], [.05, .58], [.01, .78]].map(([u, v]) => [tip[0] + w * u, y1 - h * v])], true); c.fillStyle = i ? C.navy : '#d92508'; c.fill();
-      path(c, P); c.strokeStyle = C.snow; c.lineWidth = n > 40 ? 4 : n > 14 ? 5 : 7; c.stroke();
+      path(c, base(P, y1), true); c.fillStyle = i ? C.blue : C.red; c.fill(); path(c, [...P.slice(k), [last(P)[0], y1], ...[[.02, 0], [.05, .2], [-.01, .38], [.05, .58], [.01, .78]].map(([u, v]) => [tip[0] + w * u, y1 - h * v])], true); c.fillStyle = i ? C.navy : '#d92508'; c.fill();
+      path(c, base(P, y1)); c.strokeStyle = C.snow; c.lineWidth = n > 40 ? 4 : n > 14 ? 5 : 7; c.stroke();
     });
     c.fillStyle = C.blue; c.fillRect(0, gr, W, H); c.fillStyle = C.snow; c.fillRect(0, gr - 3, W, n > 14 ? 5 : 7);
     const pw = pill(c, a, W - M, 180, L), full = o.name ? L.named(o.name, title(a, L)) : title(a, L), one = wide(c, full, 76, 'b') * .8 <= IN - (pw && pw + 30), y = one ? 640 : 670;
@@ -286,7 +287,7 @@
     }
     // sun, big Fuji, then a tally: one small Fuji per 3,776 m
     dot(c, 800, 960 + 60 * (1 - q), 128, C.red); fuji(c, -160, 910 + 240 * (1 - q), 1400, 620, C.blue, C.navy); c.fillStyle = C.navy; c.fillRect(0, 1528, W, H);
-    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .02), fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * .56 + 16) <= (ten ? 166 : 216) ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
+    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .05), fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * .56 + 16) <= (ten ? 166 : 216) ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
     const per = Math.max(5, Math.ceil(N / lines)), gw = IN / per, gh = gw * .56, step = gh + 16, y0 = 1560 + Math.max(0, ((ten ? 150 : 200) - step * Math.ceil(N / per)) / 2);
     for (let i = 0; i < N; i++) { const x = M + (i % per) * gw, y = y0 + Math.floor(i / per) * step, part = F - i, s = fujiShape(x, y, gw * .9, gh); if (at(p, i / N * .7, i / N * .7 + .3) < .5) continue; if (part < 1) { c.globalAlpha = .3; c.fillStyle = C.ice; c.fill(s); c.globalAlpha = 1; } c.fillStyle = C.snow; if (part < 1) { c.save(); c.beginPath(); c.rect(x, y, gw * .9 * part, gh); c.clip(); c.fill(s); c.restore(); } else c.fill(s); }
     if (ten) T(c, L.ten, W - M, 1766, 32, 'm', C.ice, { al: 'right' }); foot(c, a, o, C.snow);
@@ -310,7 +311,7 @@
 
   function bestday(c, a, p, o) {
     const L = TX[lang], B = a.best, one = a.days === 1, N = [...new Set(B.L.map(s => place(s.resort, L)))]; bg(c, C.snow);
-    head(c, one ? L.bd1 : L.bdH, C.ink); const dw = T(c, dt(B.date), M - 4, 600, 330, 'n', C.red, { max: IN }), nm = N.join(L.sep), more = split(c, nm, 62, 'b', IN).length > 1 ? 66 : 0; if (a.key === 'all') T(c, B.date.slice(0, 4), M + dw + 24, 600, 110, 'n', C.ink); name(c, nm, M, 706 + more, 62, C.ink, IN);
+    head(c, one ? L.bd1 : L.bdH, C.ink); const yr = a.key === 'all' ? B.date.slice(0, 4) : '', dw = T(c, dt(B.date), M - 4, 600, 330, 'n', C.red, { max: IN - (yr && wide(c, yr, 110, 'n') + 24) }), nm = N.join(L.sep), more = split(c, nm, 62, 'b', IN).length > 1 ? 66 : 0; if (yr) T(c, yr, M + dw + 24, 600, 110, 'n', C.ink); name(c, nm, M, 706 + more, 62, C.ink, IN);
     const S = B.L.filter(s => s.hasEle && s.track.length > 1), Q = S.reduce((x, s) => x.concat(s.track), []); if (Q.length) {
       const t0 = Math.min(...Q.map(t => t[3])), t1 = Math.max(...Q.map(t => t[3]), t0 + 2), lo = Math.min(...Q.map(t => t[2])), hi = Math.max(...Q.map(t => t[2]), lo + 1), x0 = M, y0 = 1400, h = 480 - more, X = m => x0 + 6 + (m - t0) / (t1 - t0) * (IN - 12), Y = e => y0 - 14 - (e - lo) / (hi - lo) * h;
       c.fillStyle = '#d9deea'; c.fillRect(M, Y(hi) - 1, IN, 3); c.fillRect(M, y0, IN, 3); T(c, `${num(hi)} m`, M, Y(hi) - 18, 36, 'm', C.ink);
@@ -361,7 +362,7 @@
     c.save(); c.translate(W / 2, 1060 + 80 * (1 - q)); c.rotate(-.06); c.fillStyle = C.ink; c.fillRect(-700, -95, 1400, 190); c.fillStyle = C.red; c.fillRect(-700, -95, 1400, 36); c.fillStyle = C.snow; c.fillRect(-700, -20, 1400, 14); c.fillRect(-700, 20, 1400, 14);
     const g = k => { const f = new Path2D(), w = 455 * k, h = 285 * k; f.moveTo(-w * .75, -h); f.bezierCurveTo(-w * .3, -h * 1.12, w * .3, -h * 1.12, w * .75, -h); f.bezierCurveTo(w * 1.05, -h * .95, w * 1.05, h * .1, w * .86, h * .62); f.bezierCurveTo(w * .7, h * 1.08, w * .3, h * 1.02, w * .17, h * .62); f.bezierCurveTo(w * .08, h * .4, -w * .08, h * .4, -w * .17, h * .62); f.bezierCurveTo(-w * .3, h * 1.02, -w * .7, h * 1.08, -w * .86, h * .62); f.bezierCurveTo(-w * 1.05, h * .1, -w * 1.05, -h * .95, -w * .75, -h); f.closePath(); return f; };
     c.fillStyle = C.ink; c.fill(g(1.07)); const lens = g(.94); c.save(); c.clip(lens); const G = c.createLinearGradient(0, -290, 0, 190); sky.forEach((k, i) => G.addColorStop(i / 2, k)); c.fillStyle = G; c.fillRect(-520, -340, 1040, 680); const front = a.type === 'grind'; if (!front) extra(c);
-    const R = once(a, range).Q, range3 = (from, col, y, h, X) => { X.forEach(([x, k], i) => { const m = R[(from + i) % R.length], mh = h * k * q, mw = h * k * 1.9; path(c, m.v.map((v, j) => [x + mw * (j - m.k) / 89, y - v * mh]), true); c.fillStyle = col; c.fill(); }); c.fillStyle = col; c.fillRect(-520, y - 14, 1040, 400); };
+    const R = once(a, range).Q, range3 = (from, col, y, h, X) => { X.forEach(([x, k], i) => { const m = R[(from + i) % R.length], mh = h * k * q, mw = h * k * 1.9; path(c, base(m.v.map((v, j) => [x + mw * (j - m.k) / 89, y - v * mh]), y), true); c.fillStyle = col; c.fill(); }); c.fillStyle = col; c.fillRect(-520, y - 14, 1040, 400); };
     range3(0, far, 170, 330, a.type === 'home' ? [[60, 1.12]] : a.type === 'explore' ? [[190, 1], [-290, .84], [40, .7], [-140, .62], [330, .74], [-430, .7]] : [[190, 1], [-40, .72], [-290, .84], [420, .66]]); if (front) extra(c); range3(4, near, 250, 200, [[-420, .8], [-170, 1], [90, .7], [330, .95]]);
     c.globalAlpha = .2; c.fillStyle = C.snow; path(c, [[-330, -340], [-190, -340], [-420, 340], [-560, 340]]); c.fill(); path(c, [[-150, -340], [-110, -340], [-340, 340], [-380, 340]]); c.fill(); c.restore(); c.strokeStyle = C.ink; c.lineWidth = 5; c.stroke(lens); c.restore();
     const time = spent(a, L), high = a.maxE > 0 && [L.high, num(a.maxE), 'm'];
@@ -378,7 +379,7 @@
   function pass(c, a, p, o) {
     const L = TX[lang], q = at(p, 0, .6), one = a.days === 1, kind = one ? L.pass1 : a.key === 'all' ? L.passL : a.key[0] === 'y' ? L.passY : L.pass, x = M, y = 172, w = IN, h = 1566, hh = 466, dark = '#d92508'; bg(c, C.blue); c.save(); c.translate(0, -120 * (1 - q)); // it drops in from above
     rr(c, x + 18, y + 22, w, h, 56, C.navy); rr(c, x, y, w, h, 56, C.snow); c.save(); rr(c, x, y, w, h, 56); c.clip(); c.fillStyle = C.red; c.fillRect(x, y, w, hh);
-    once(a, range).Q.slice(0, 5).forEach((m, i) => { const mh = 300 - i * 34, mw = mh * 1.9, cx = x + w * [.62, .18, .9, .4, .02][i]; path(c, m.v.map((v, j) => [cx + mw * (j - m.k) / 89, y + hh - v * mh]), true); c.fillStyle = i % 2 ? '#e52d10' : dark; c.fill(); }); c.restore(); rr(c, W / 2 - 80, y + 38, 160, 34, 17, C.blue);
+    once(a, range).Q.slice(0, 5).forEach((m, i) => { const mh = 300 - i * 34, mw = mh * 1.9, cx = x + w * [.62, .18, .9, .4, .02][i]; path(c, base(m.v.map((v, j) => [cx + mw * (j - m.k) / 89, y + hh - v * mh]), y + hh), true); c.fillStyle = i % 2 ? '#e52d10' : dark; c.fill(); }); c.restore(); rr(c, W / 2 - 80, y + 38, 160, 34, 17, C.blue);
     const pw = pill(c, a, x + w - 50, y + 112, L, C.ink), room = w - 106 - (pw ? pw + 30 : 0); if (o.name && split(c, o.name, 52, 'b', room).length > 1) name(c, o.name, x + 56, y + 200, 52, C.snow, room); else { if (o.name) T(c, kind, x + 56, y + 126, 38, 'm', C.snow, { max: room }); T(c, o.name || kind, x + 56, y + (o.name ? 204 : 172), 68, 'b', C.snow, { max: room }); }
     const lw = T(c, one ? dt(a.dates[0]) : label(a.key), x + w - 50, y + hh - 44, 224, 'n', C.snow, { al: 'right', max: 420 }); T(c, L.type[a.type][0], x + 56, y + hh - 46, 60, 'b', C.snow, { max: w - 106 - lw - 36 });
     const time = spent(a, L), ele = a.vert > 0, G = [!one && [L.days, a.days, L.day], ele && [L.runs, num(a.runs), L.run], ele && [L.vert, num(a.vert), 'm'], [L.dist, x1(a.dist / 1000), 'km'], [L.top, a.top.toFixed(1), 'km/h'], one || a.resorts.length < 2 ? time : [L.resorts, a.resorts.length, ''], one && (!ele ? [L.avg, avg(a), 'km/h'] : a.runs > 1 ? [L.longest, x1(a.longest.d / 1000), 'km'] : [L.high, num(a.maxE), 'm'])].filter(Boolean).slice(0, 6);
