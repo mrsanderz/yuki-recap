@@ -112,6 +112,10 @@ Both are estimates from GPS, worked out in different ways. yukiyama's GPX has a 
 
 You may have picked "Always" for another app before. On your phone, go to Settings → Apps, choose the app that keeps opening, and clear its defaults under "Open by default". The phone will ask again next time.
 
+### Does driving or taking the gondola down count?
+
+It tries not to. The app guesses which parts were not skiing from stops, places, speed and slope, but it has only GPS to go by and can be wrong. Stopping the recording in yukiyama when you finish skiing gives the best result.
+
 ### The ski area name is wrong. What can I do?
 
 Scroll down to **Ski days** and type over the name. Other days at the same ski area change too. If you only see two coordinate numbers, the place was not recognised, so type the name in yourself.

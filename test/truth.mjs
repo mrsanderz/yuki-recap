@@ -101,6 +101,9 @@ export const cases = {
   'shuttle between areas': [s => laps(laps(new Day(s), 3).stay(100).drive(4500, -.05, .08, 25, 50, .1).stay(150), 3)],
   'drive up in the morning': [s => laps(new Day(s, undefined, undefined, undefined, 400).drive(9000, -.09, .04, 30, 60, .1).stay(400), 4)],
   'walk to the car park': [s => laps(new Day(s), 4).go(450, -32, 1.25, 1, .2).stay(600)],
+  'fast ropeway, slow way down': [s => { const d = laps(new Day(s), 2).stay(60).go(1600, 700, 9, S).stay(60), x = d.x, y = d.y; return d.run(0, [[500, .24]], { to: [x + 300, y - 400] }).lift(500, 120, Math.atan2(400, -300)).stay(1500).go(1600, -700, 6.8, N).stay(120); }],
+  'steep drive after a break': [s => laps(new Day(s), 4).go(400, -40, 1.2, 1, .2).stay(1100).drive(3500, .09, .15, 25, 55)],
+  'fix wanders off once': [s => laps(new Day(s).stay(300).go(230, -42, 17, 1).stay(12).go(230, 42, 9, 1 + Math.PI).stay(1500), 4)],
   'left on overnight': [s => { const d = laps(new Day(s, '2026-01-10T03:00:00Z'), 4).go(300, -10, 1.2, 1); return d.lunch(3600 * 17); }, { sag: 90 }]
 };
 

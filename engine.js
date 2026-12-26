@@ -83,7 +83,7 @@
 
   // ---- one ski day. raw holds 4 ints per fix: lat x 1e6, lon x 1e6, unix seconds, height x 10 (NONE when missing).
   // Bump VERSION whenever the numbers change, so stored days are worked out again.
-  const VERSION = 2, NONE = -2147483648;
+  const VERSION = 3, NONE = -2147483648;
   const far = (P, i, j) => { const x = P.X[j] - P.X[i], y = P.Y[j] - P.Y[i]; return Math.sqrt(x * x + y * y); }, pace = (P, i, j) => far(P, i, j) / (P.T[j] - P.T[i]);
   // distance from fix q to where steady straight motion from i to j would have put it
   const stray = (P, i, j, q) => { const f = (P.T[q] - P.T[i]) / (P.T[j] - P.T[i]), x = P.X[i] + f * (P.X[j] - P.X[i]) - P.X[q], y = P.Y[i] + f * (P.Y[j] - P.Y[i]) - P.Y[q]; return Math.sqrt(x * x + y * y); };
@@ -187,10 +187,10 @@
     const near = (i, a, b) => { for (; a <= b; a++) if (far(P, i, a) < 40) return true; return false; }, legs = [];
     const next = (i, d) => { const t = T[i]; while (i + d < n && T[i + d] > t - 20 && T[i + d] < t + 20) i += d; return i; };
     for (let k = 1; k < piv.length; k++) {
-      const a = piv[k - 1], b = piv[k], gain = ele[b] - ele[a]; if (b <= a || gain < 8) continue;
+      const a = piv[k - 1], b = piv[k], gain = ele[b] - ele[a]; if (b <= a || gain < 8 || gain > 30 && T[b] - T[a] < 30) continue; // the last: a leap of the height
       if (Math.min(far(P, a, b), far(P, next(a, -1), next(b, 1))) < Math.max(50, gain)) continue; // the height drifts and the fix jumps while sitting still
       if (gain < 30 && !(k > 1 && near(b, piv[k - 2], a) || k < piv.length - 1 && near(a, b, piv[k + 1]))) continue;
-      let c = 0; for (let i = a; i <= b; i++) c += car[i]; legs.push({ a, b, gain, road: c > (b - a) / 2 });
+      let c = 0; for (let i = a; i <= b; i++) c += car[i]; legs.push({ a, b, gain, road: c > (b - a) / 2 && gain < .2 * (D[b] - D[a]) }); // no road is that steep for long, but a fast ropeway is
     }
 
     // A drive goes on until the next lift, however often it stops. It began where the skier last stood or walked, or else where the slopes end.
@@ -199,6 +199,30 @@
     for (let i = 0; i < n; i++) if (car[i]) {
       let s = i, q = i; while (s && !foot[s] && W[s - 1] > .7 && !steep(s - 1)) { s--; if (V[s] < V[q]) q = s; } car.fill(1, V[q] < 2.2 ? q : s, i);
       while (i < n - 1 && (car[i + 1] || !foot[i + 1] && !steep(i + 1))) car[++i] = 1;
+    }
+
+    // Straight down the line of a long lift ridden up earlier, from end to end and for three minutes at one speed: the same cable car,
+    // from where it leaves the station to where it stops.
+    const rode = legs.filter(l => !l.road && far(P, l.a, l.b) > 1500), onLine = (q, l) => { for (let m = l.a; m < l.b; m++) { const x = P.X[m + 1] - P.X[m], y = P.Y[m + 1] - P.Y[m], u = Math.min(1, Math.max(0, ((P.X[q] - P.X[m]) * x + (P.Y[q] - P.Y[m]) * y) / (x * x + y * y || 1))); if (Math.hypot(P.X[m] + u * x - P.X[q], P.Y[m] + u * y - P.Y[q]) < 20) return true; } return false; };
+    for (const l of rode) for (let i = l.b + 1, j = i; i < n; i++) {
+      while (j < n - 1 && T[j] < T[i] + 180) j++; if (T[j] < T[i] + 180) break;
+      const L = far(P, i, j); if (cable[i] || L < 700 || L > 1250 || ele[i] - ele[j] < 80 || stray(P, i, j, (i + j) >> 1) > 18) continue;
+      let q = i; while (q <= j && stray(P, i, j, q) <= 18 && onLine(q, l)) q++; if (q <= j) continue;
+      let a = i, b = j; while (a > l.b && V[a] > 1 && onLine(a - 1, l)) a--; while (b < n - 1 && V[b] > 1 && onLine(b + 1, l)) b++; if (far(P, a, b) > .85 * far(P, l.a, l.b)) cable.fill(1, a, b + 1); i = b;
+    }
+    // The way home after the last lift, told from a run by the stop before it: either eight minutes in one place no higher than any
+    // lift began, or two and a half minutes and then faster than all day, to an end below every lift.
+    const up = legs.filter(l => !l.road); if (up.length) {
+      const low = Math.min(...up.map(l => ele[l.a])), z = up[up.length - 1].b, stood = p => { let q = p; while (q < n - 1 && far(P, p, q + 1) < 40) q++; return q; };
+      let best = 0, k = 0; for (const l of legs) for (; k <= l.b; k++) if (k < l.a && !car[k]) best = Math.max(best, V[k]);
+      let f = z, home = 0; for (let i = z; i < n; i++) if (V[i] > V[f]) f = i;
+      const dash = Math.min(...ele.slice(-9)) < low + 5 && V[f] > 1.15 * best;
+      for (let p = z; p < n - 1; p++) if (W[p] < .7) {
+        const q = stood(p), t = T[q] - T[p]; if (t < 150) continue;
+        if (t > 480 && ele[p] < low + 5) { home = q; break; } if (dash && q < f && D[n - 1] - D[q] > 300) home = q;
+        p = q - 1 > p ? q - 1 : p;
+      }
+      if (home) car.fill(1, home, n);
     }
 
     // Sums that leave long stops out; fell adds up every metre lost, so a bump counts again on its far side.
@@ -216,6 +240,7 @@
       const m = Math.min(3, .1 * (top - bot)), idle = j => rest[j] || T[j] - T[j - 1] > 60 && pace(P, j - 1, j) < .7;
       while (i < b && (idle(i + 1) || ele[i + 1] > top - m)) i++; while (e > i && (idle(e) || ele[e - 1] < bot + m)) e--;
       while (i > a && pace(P, i - 1, i) > 2.2) i--; while (e < b && pace(P, e, e + 1) > 2.2) e++;
+      for (let j = e; j < n && T[j] < T[i] + 100; j++) if (far(P, i, j) < 50 && Math.abs(ele[j] - top) < 12) return; // down and back up within 100 seconds: no lift is that quick, the fix wandered off
       let v = 0, vi = i, h = top; const dist = sum(MD, i, e);
       for (let j = i; j <= e; j++) {
         h = rest[j] || W[j] < .7 ? ele[j] : Math.max(h, ele[j]);
