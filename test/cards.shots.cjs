@@ -4,7 +4,7 @@
 //   GPX=/path/day.gpx ONLY=gpx ...                            a real recording; ENGINE=/path/engine.js tries another engine
 //   OLD=1 ...                                                 a browser without roundRect
 //   CHECK=1 ...                                               no pictures: every sheet in all three languages, listing text that
-//                                                             collides, leaves the story safe zone or gets too small
+//                                                             collides, leaves the story safe zone or gets too small; exit code 1 if any
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), env = process.env, OUT = env.OUT || require('os').tmpdir(), pick = k => env[k] ? env[k].split(',') : null;
 const FONTS = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<link rel="stylesheet" href="[^"]+">/)[0];
@@ -92,7 +92,7 @@ function lab(gpx) {
   await p.route('http://cards.test/**', r => { const f = new URL(r.request().url()).pathname; r.fulfill(f === '/' ? { body: PAGE, contentType: 'text/html;charset=utf-8' } : f === '/favicon.ico' ? { status: 204 } : { body: fs.readFileSync(f === '/engine.js' && env.ENGINE || path.join(root, f)), contentType: 'text/javascript;charset=utf-8' }); });
   if (env.OLD) await p.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect; }); await p.goto('http://cards.test/'); await p.evaluate(`(${lab})(${JSON.stringify(env.GPX ? fs.readFileSync(env.GPX, 'utf8') : '')})`);
   const names = pick('ONLY') || await p.evaluate(() => window.lab.names), P = (pick('P') || ['1']).map(Number), tw = +env.TW || 300, per = +env.PER || (tw > 460 ? 3 : tw > 360 ? 8 : 12); let k = 0;
-  if (env.CHECK) { let bad = 0; for (const n of names) for (const lang of pick('LNG') || ['zh', 'ja', 'en']) { const r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw: 0, per: 1 }]); r.bad.forEach(f => { bad++; console.log(n, lang, f); }); } console.log(bad ? bad + ' faults' : 'no faults'); }
+  if (env.CHECK) { let bad = 0; for (const n of names) for (const lang of pick('LNG') || ['zh', 'ja', 'en']) { const r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw: 0, per: 1 }]); r.bad.forEach(f => { bad++; console.log(n, lang, f); }); } if (bad) errs.push(bad + ' faults'); else console.log('no faults'); }
   else for (const n of names) { const lang = env.LNG || ['zh', 'ja', 'en'][k++ % 3], r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw, per }]); r.out.forEach((u, i) => fs.writeFileSync(path.join(OUT, `${n}-${lang}${P.length > 1 || P[0] === 1 ? '' : '-p' + P[0]}${r.out.length > 1 ? '-' + (i + 1) : ''}.png`), Buffer.from(u.split(',')[1], 'base64'))); console.log(n, lang, r.n, r.ids); }
   await b.close(); if (errs.length) { console.error([...new Set(errs)].join('\n')); process.exit(1); }
 })().catch(e => { console.error(e); process.exit(1); });
