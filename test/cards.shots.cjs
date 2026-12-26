@@ -7,7 +7,7 @@
 //                                                             collides, leaves the story safe zone or gets too small; exit code 1 if any
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), env = process.env, OUT = env.OUT || require('os').tmpdir(), pick = k => env[k] ? env[k].split(',') : null;
-const FONTS = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<link rel="stylesheet" href="[^"]+">/)[0];
+const FONTS = `<link rel="stylesheet" href="${(fs.readFileSync(path.join(root, 'index.html'), 'utf8') + fs.readFileSync(path.join(root, 'app.js'), 'utf8')).match(/https:\/\/fonts\.googleapis\.com\/css2[^"'`]+/)[0]}">`;
 const PAGE = `<!DOCTYPE html><meta charset="utf-8">${FONTS}<body>${['resorts.js', 'japan.js', 'engine.js', 'cards.js'].map(f => `<script src="${f}"></script>`).join('')}`;
 
 // ---- runs in the page

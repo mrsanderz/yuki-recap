@@ -64,7 +64,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 3. Open <https://OWNER.github.io/REPO/> and tap **Choose GPX files**.
 4. Select the files you saved. You can select many at once, and a ZIP with GPX files inside works too.
 5. Your cards are made for you. Scroll down to add a name, change the period or pick which cards to include.
-6. Tap **Save this card** for the one on screen, or **Save all as ZIP** for the whole set. A ZIP has to be unpacked before you can see the pictures, so on a phone it is easier to save cards one at a time. You can also **Save as video**. Keep the page open while it records.
+6. Tap **Save this card** for the one on screen, or save the whole set: the button says **Save all images** on a phone and **Save all as ZIP** on a computer (unpack the ZIP to see the pictures). You can also **Save as video**. Keep the page open while it records.
 
 ### On an iPhone
 
@@ -99,13 +99,18 @@ Yes. We have not found a way to export everything from yukiyama at once, so each
 
 ### Is my data uploaded?
 
-No. Your files are read and worked out on your own phone or computer. There is no account, and no server receives your records. The only things that use the internet are loading the page itself and fonts from Google Fonts.
+No. Your files are read and worked out on your own phone or computer. There is no account, and no server receives your records.
 
-If Google backup is turned on, your Android phone may include the app's data in your own Google backup. That is a feature of the phone, not something this app sends.
+- The Android app does not even have network permission, so it cannot send anything out. It works offline.
+- The website uses the internet only to load the page itself and fonts from Google Fonts.
 
 ### Why do the numbers differ from yukiyama?
 
 Both are estimates from GPS, worked out in different ways. yukiyama's GPX has a point only about every 6 seconds, so the turns between two points become a straight line. Top speed here is also an average over a few seconds, not a single instant.
+
+### I tapped the GPX, but no list of apps appeared
+
+You may have picked "Always" for another app before. On your phone, go to Settings → Apps, choose the app that keeps opening, and clear its defaults under "Open by default". The phone will ask again next time.
 
 ### The ski area name is wrong. What can I do?
 
@@ -142,14 +147,16 @@ Plain static files: no backend and no build step. The Android app is the same pa
 - `cards.js`: draws the 1080×1920 cards. Card text is in `TX`
 - `resorts.js`, `japan.js`: ski area names and extents, prefecture outlines
 - `android/`: app source, `dist/`: the built APK
-- `test/`: tests, `tools/`: makes the how-to videos
+- `test/`: tests, `tools/`: makes the how-to videos and the app's fonts
 
-Tests (the last two need Playwright):
+Tests (all but the first and last need Playwright; the last needs the Android SDK and JDK 21, and downloads about 700 MB the first time):
 
 ```sh
 node test/engine.test.mjs
 node test/ui.test.cjs
 node test/native.test.cjs
+CHECK=1 node test/cards.shots.cjs
+SDK=/path/to/android-sdk android/test/run.sh
 ```
 
 Build the APK (needs the Android SDK and JDK 11 or later):
