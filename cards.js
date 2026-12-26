@@ -400,5 +400,5 @@
     const k = document.createElement('canvas'); k.width = k.height = 1; const c = k.getContext('2d'); rec = {}; for (const id of deck(a)) draw(c, id, a, 1, o); const r = rec; rec = null;
     await Promise.race([Promise.allSettled(Object.entries(r).map(([f, s]) => document.fonts.load(f.replace('SZ', 40), [...new Set(s + '0123456789.,:')].join('')))), new Promise(z => setTimeout(z, 6000))]);
   }
-  root.Cards = { TX, W, H, deck, draw, fonts, label, num, short, hm, x1 };
+  root.Cards = { kit: { T, bg, rr, head, foot, at, C, M }, TX, W, H, deck, draw, fonts, label, num, short, hm, x1 };
 })(globalThis);
