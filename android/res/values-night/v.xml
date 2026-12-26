@@ -1,2 +1,2 @@
 <!-- The page has its own dark colours. The WebView shows them when the app's theme is a dark one, whatever the phone is set to. -->
-<resources><color name="accent">#A9E2FF</color><style name="Base" parent="@android:style/Theme.Material.NoActionBar"/></resources>
+<resources><color name="accent">#A9CBE3</color><style name="Base" parent="@android:style/Theme.Material.NoActionBar"/></resources>

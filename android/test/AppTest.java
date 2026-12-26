@@ -286,7 +286,7 @@ public class AppTest {
     a.onActivityResult(MainActivity.PICK, Activity.RESULT_OK, both); waiting(2); assertEquals("the app was closed while the picker was open", 2, pull().size());
   }
   @Test public void smallCalls() throws Exception {
-    start(main()); assertEquals("1.1", a.bridge.version()); a.bridge.toast("雪"); shadowOf(Looper.getMainLooper()).idle(); assertEquals("雪", ShadowToast.getTextOfLatestToast());
+    start(main()); assertEquals("1.2", a.bridge.version()); a.bridge.toast("雪"); shadowOf(Looper.getMainLooper()).idle(); assertEquals("雪", ShadowToast.getTextOfLatestToast());
     assertFalse(a.bridge.yukiyama()); String y = "jp.co.kdl.yukiyama"; ComponentName m = new ComponentName(y, y + ".Main"); ShadowPackageManager pm = shadowOf(a.getPackageManager()); pm.addActivityIfNotPresent(m); IntentFilter f = new IntentFilter(Intent.ACTION_MAIN); f.addCategory(Intent.CATEGORY_LAUNCHER); pm.addIntentFilterForActivity(m, f);
     assertTrue(a.bridge.yukiyama()); shadowOf(Looper.getMainLooper()).idle(); assertEquals(m, shadowOf(a).getNextStartedActivity().getComponent());
     String x = new String(java.nio.file.Files.readAllBytes(Paths.get("android/AndroidManifest.xml"))); assertTrue("Android 11 hides the app without this", x.contains("<queries><package android:name=\"" + y + "\"/></queries>"));
@@ -333,9 +333,9 @@ public class AppTest {
   // ---- looks
   int attr(int id) { TypedArray t = a.obtainStyledAttributes(new int[]{id}); try { return t.getInt(0, -1); } finally { t.recycle(); } }
   @Test public void blueFromTheFirstFrame() {
-    start(main()); int blue = 0xFF1238D8; assertEquals(blue, ((ColorDrawable) a.getWindow().getDecorView().getBackground()).getColor()); assertEquals(blue, shadowOf(a.web).getBackgroundColor()); assertEquals(0, attr(android.R.attr.windowLightStatusBar)); assertNotEquals(0, attr(android.R.attr.isLightTheme)); if (Build.VERSION.SDK_INT >= 31) assertEquals(blue, attr(android.R.attr.windowSplashScreenBackground));
+    start(main()); int blue = 0xFF1F5D8A; assertEquals(blue, ((ColorDrawable) a.getWindow().getDecorView().getBackground()).getColor()); assertEquals(blue, shadowOf(a.web).getBackgroundColor()); assertEquals(0, attr(android.R.attr.windowLightStatusBar)); assertNotEquals(0, attr(android.R.attr.isLightTheme)); if (Build.VERSION.SDK_INT >= 31) assertEquals(blue, attr(android.R.attr.windowSplashScreenBackground));
   }
-  @Test @Config(qualifiers = "night") public void darkThemeReachesThePage() { start(main()); assertEquals(0, attr(android.R.attr.isLightTheme)); assertEquals(0, attr(android.R.attr.windowLightStatusBar)); assertEquals(0xFF1238D8, ((ColorDrawable) a.getWindow().getDecorView().getBackground()).getColor()); }
+  @Test @Config(qualifiers = "night") public void darkThemeReachesThePage() { start(main()); assertEquals(0, attr(android.R.attr.isLightTheme)); assertEquals(0, attr(android.R.attr.windowLightStatusBar)); assertEquals(0xFF1F5D8A, ((ColorDrawable) a.getWindow().getDecorView().getBackground()).getColor()); }
   @Test @Config(sdk = {35, 36}) public void staysClearOfBarsAndKeyboard() {
     start(main()); View box = (View) a.web.getParent(); WindowInsets.Builder b = new WindowInsets.Builder().setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 24, 0, 0)).setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 48));
     box.dispatchApplyWindowInsets(b.build()); assertEquals("24 48", box.getPaddingTop() + " " + box.getPaddingBottom()); box.dispatchApplyWindowInsets(b.setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 700)).build()); assertEquals("24 700", box.getPaddingTop() + " " + box.getPaddingBottom());
@@ -348,7 +348,7 @@ public class AppTest {
     }
     if (out != null) { // round, square and themed side by side, to look at
       Bitmap all = Bitmap.createBitmap(3 * n, n, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(all); c.drawColor(0xFFE8E8E8); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); float r = n / 3f;
-      for (int k = 0; k < 3; k++) { c.save(); c.translate(k * n, 0); android.graphics.Path m = new android.graphics.Path(); if (k == 1) m.addRoundRect(n / 6f, n / 6f, n * 5 / 6f, n * 5 / 6f, r / 2, r / 2, android.graphics.Path.Direction.CW); else m.addCircle(n / 2f, n / 2f, r, android.graphics.Path.Direction.CW); c.clipPath(m); c.drawColor(k == 2 ? 0xFFD3E3FD : 0xFF1238D8); Drawable x = k == 2 ? d.getMonochrome() : d.getForeground(); if (k == 2) x.setTint(0xFF0842A0); x.draw(c); c.restore(); }
+      for (int k = 0; k < 3; k++) { c.save(); c.translate(k * n, 0); android.graphics.Path m = new android.graphics.Path(); if (k == 1) m.addRoundRect(n / 6f, n / 6f, n * 5 / 6f, n * 5 / 6f, r / 2, r / 2, android.graphics.Path.Direction.CW); else m.addCircle(n / 2f, n / 2f, r, android.graphics.Path.Direction.CW); c.clipPath(m); c.drawColor(k == 2 ? 0xFFD3E3FD : 0xFF1F5D8A); Drawable x = k == 2 ? d.getMonochrome() : d.getForeground(); if (k == 2) x.setTint(0xFF0842A0); x.draw(c); c.restore(); }
       try (OutputStream o = new FileOutputStream(out)) { all.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
   }

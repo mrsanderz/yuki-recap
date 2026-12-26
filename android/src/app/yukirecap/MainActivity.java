@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
     super.onCreate(b);
     live = this; prefs = getSharedPreferences("app", 0);
     if (inbox == null) { inbox = new Inbox(new File(getNoBackupFilesDir(), "inbox")); io.execute(this::tidy); }
-    web = new WebView(this); web.setBackgroundColor(0xFF1238D8); // seen until the page has painted; white by default
+    web = new WebView(this); web.setBackgroundColor(0xFF1F5D8A); // seen until the page has painted; white by default
     FrameLayout box = new FrameLayout(this); box.addView(web); setContentView(box);
     // The theme opts out of drawing behind the system bars, which only counts up to targetSdk 35. Without it, stay clear of bars, cutout and keyboard here.
     if (Build.VERSION.SDK_INT >= 30) box.setOnApplyWindowInsetsListener((v, w) -> { Insets i = w.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(i.left, i.top, i.right, i.bottom); return WindowInsets.CONSUMED; });

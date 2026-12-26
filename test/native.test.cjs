@@ -38,5 +38,5 @@ const gpx = day => { let t = Date.parse(`2026-02-${day}T00:00:00Z`) / 1000, y = 
       const q = await open([], { less: ['done', 'folder', 'forget', 'yukiyama', 'back', 'toast', 'saveFile', 'begin', 'chunk', 'end', 'share'] }); await q.waitForSelector('#strip canvas');
     })()
   ]);
-  for (const u of asked) assert(/^\/(index\.html|(app|engine|cards|resorts|japan)\.js|favicon\.ico)$/.test(u), 'the app does not ship ' + u); assert.deepEqual(errs, []); console.log('native ok'); await b.close();
+  for (const u of asked) assert(/^\/(index\.html|(app|engine|cards|art|resorts|japan)\.js|favicon\.ico)$/.test(u), 'the app does not ship ' + u); assert.deepEqual(errs, []); console.log('native ok'); await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
