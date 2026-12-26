@@ -2,6 +2,9 @@
 //   OUT=/tmp/sheets node test/cards.shots.cjs                 every sheet
 //   ONLY=one,year CARDS=cover,pass LNG=ja P=0.3 TW=520 ...    pick scenarios, cards, language, progress, thumb width
 //   GPX=/path/day.gpx ONLY=gpx ...                            a real recording; ENGINE=/path/engine.js tries another engine
+//   OLD=1 ...                                                 a browser without roundRect
+//   CHECK=1 ...                                               no pictures: every sheet in all three languages, listing text that
+//                                                             collides, leaves the story safe zone or gets too small
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), env = process.env, OUT = env.OUT || require('os').tmpdir(), pick = k => env[k] ? env[k].split(',') : null;
 const FONTS = fs.readFileSync(path.join(root, 'index.html'), 'utf8').match(/<link rel="stylesheet" href="[^"]+">/)[0];
@@ -60,12 +63,18 @@ function lab(gpx) {
     types1: () => { const a = get('one').a; return ['night', 'early', 'speed', 'grind', 'chill'].flatMap(k => [[type(a, k), 'persona', {}], [type(a, k), 'pass', {}]]); }
   };
   const big = document.createElement('canvas'); big.width = 1080; big.height = 1920; const bc = big.getContext('2d');
+  // Boxes of all text drawn on a card, in card pixels
+  let ink = []; const ft = bc.fillText; bc.fillText = function (s, x, y) { const m = bc.measureText(s), t = bc.getTransform(); if (s.trim() && bc.globalAlpha > .05) ink.push({ s, x0: t.e + x - m.actualBoundingBoxLeft, x1: t.e + x + m.actualBoundingBoxRight, y0: t.f + y - m.actualBoundingBoxAscent, y1: t.f + y + m.actualBoundingBoxDescent, z: +bc.font.match(/([\d.]+)px/)[1] }); return ft.call(bc, s, x, y); };
+  const faults = () => ink.flatMap((a, i) => [
+    ...(a.y0 < 160 || a.y1 > 1850 || a.x0 < 40 || a.x1 > 1040 ? [`outside: "${a.s}" ${[a.x0, a.y0, a.x1, a.y1].map(Math.round)}`] : []), ...(a.z < 29 ? [`small: "${a.s}" ${a.z.toFixed(1)} px`] : []),
+    ...ink.slice(i + 1).filter(b => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1).map(b => `collide: "${a.s}" / "${b.s}"`)]);
   window.lab = {
     names: [...Object.keys(SC), ...Object.keys(MIX)],
     async sheets(n, { lang, cards, p, tw, per }) {
       let L; if (MIX[n]) L = MIX[n](); else { const { a, o } = get(n); L = Cards.deck(a).map(id => [a, id, o]); }
       if (cards) L = L.filter(x => cards.includes(x[1])); if (p.length > 1) L = L.flatMap(x => p.map(q => [...x, q]));
       for (const a of new Set(L.map(x => x[0]))) await Cards.fonts(a, { lang, name: '', ...L.find(x => x[0] === a)[2] });
+      if (!tw) return { bad: L.flatMap(([a, id, o]) => { ink = []; Cards.draw(bc, id, a, 1, { lang, name: '', sample: false, ...o }); const F = {}; for (const f of new Set(faults())) (F[f.split(':')[0]] = F[f.split(':')[0]] || []).push(f); return Object.values(F).map(q => `${id} ${q.slice(0, 3).join(', ')}${q.length > 3 ? ` and ${q.length - 3} more` : ''}`); }) };
       const out = [], th = Math.round(tw * 16 / 9), g = 8; for (let i = 0; i < L.length; i += per) {
         const Q = L.slice(i, i + per), cols = Math.min(Q.length, Math.max(1, Math.floor(1864 / (tw + g)))), c = document.createElement('canvas'); c.width = cols * (tw + g) + g; c.height = Math.ceil(Q.length / cols) * (th + g) + g; const x = c.getContext('2d'); x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
         Q.forEach(([a, id, o, q], j) => { Cards.draw(bc, id, a, q == null ? p[0] : q, { lang, name: '', sample: false, ...o }); x.drawImage(big, g + j % cols * (tw + g), g + Math.floor(j / cols) * (th + g), tw, th); }); out.push(c.toDataURL('image/png'));
@@ -79,8 +88,9 @@ function lab(gpx) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.text()) && errs.push(m.text()));
   await p.route('http://cards.test/**', r => { const f = new URL(r.request().url()).pathname; r.fulfill(f === '/' ? { body: PAGE, contentType: 'text/html;charset=utf-8' } : f === '/favicon.ico' ? { status: 204 } : { body: fs.readFileSync(f === '/engine.js' && env.ENGINE || path.join(root, f)), contentType: 'text/javascript;charset=utf-8' }); });
-  await p.goto('http://cards.test/'); await p.evaluate(`(${lab})(${JSON.stringify(env.GPX ? fs.readFileSync(env.GPX, 'utf8') : '')})`);
+  if (env.OLD) await p.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect; }); await p.goto('http://cards.test/'); await p.evaluate(`(${lab})(${JSON.stringify(env.GPX ? fs.readFileSync(env.GPX, 'utf8') : '')})`);
   const names = pick('ONLY') || await p.evaluate(() => window.lab.names), P = (pick('P') || ['1']).map(Number), tw = +env.TW || 300, per = +env.PER || (tw > 460 ? 3 : tw > 360 ? 8 : 12); let k = 0;
-  for (const n of names) { const lang = env.LNG || ['zh', 'ja', 'en'][k++ % 3], r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw, per }]); r.out.forEach((u, i) => fs.writeFileSync(path.join(OUT, `${n}-${lang}${P.length > 1 || P[0] === 1 ? '' : '-p' + P[0]}${r.out.length > 1 ? '-' + (i + 1) : ''}.png`), Buffer.from(u.split(',')[1], 'base64'))); console.log(n, lang, r.n, r.ids); }
+  if (env.CHECK) { let bad = 0; for (const n of names) for (const lang of pick('LNG') || ['zh', 'ja', 'en']) { const r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: [1], tw: 0, per: 1 }]); r.bad.forEach(f => { bad++; console.log(n, lang, f); }); } console.log(bad ? bad + ' faults' : 'no faults'); }
+  else for (const n of names) { const lang = env.LNG || ['zh', 'ja', 'en'][k++ % 3], r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw, per }]); r.out.forEach((u, i) => fs.writeFileSync(path.join(OUT, `${n}-${lang}${P.length > 1 || P[0] === 1 ? '' : '-p' + P[0]}${r.out.length > 1 ? '-' + (i + 1) : ''}.png`), Buffer.from(u.split(',')[1], 'base64'))); console.log(n, lang, r.n, r.ids); }
   await b.close(); if (errs.length) { console.error([...new Set(errs)].join('\n')); process.exit(1); }
 })().catch(e => { console.error(e); process.exit(1); });
