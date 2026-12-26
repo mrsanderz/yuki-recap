@@ -13,11 +13,11 @@
   const s_ = (n, w) => `${n} ${w}${+n === 1 ? '' : 's'}`, pct = x => Math.round(x * 100);
   const TX = {
     zh: {
-      season: '雪季回顧', recap: '滑雪回顧', life: '生涯滑雪回顧', named: (n, s) => `${n} 的${s}`, so: '進行中', fin: '已封板', sample: '示範資料',
+      season: '雪季回顧', recap: '滑雪年度回顧', life: '生涯滑雪回顧', named: (n, s) => `${n} 的${s}`, so: '進行中', fin: '已封板', sample: '示範資料',
       days: '滑雪天數', runs: '趟數', dist: '滑行距離', vert: '累積落差', top: '最高時速', resorts: '雪場', day: '天', run: '趟', nd: n => `${n} 天`, nr: n => `${n} 趟`, na: n => `${n} 座雪場`,
       cover: n => `${n} 天，每一天都是一座山`, coverR: n => `${n} 趟，每一趟都是一座山`,
       vh: '你一共往下滑了', unit: '公尺', fuji: x => `等於從富士山頂滑到海平面 ${x} 次`, fuji1: '差不多是從富士山頂滑到海平面', part: x => `從富士山頂往下滑，已經滑完 ${x}%`, left: x => `還剩 ${x} m`, ten: '一座代表 10 次',
-      dh: '你一共滑了', lap: x => `等於繞操場 ${x} 圈`, yam: x => `等於繞山手線 ${x} 圈`, far: (a, b, x) => x ? `等於${a}到${b}直線距離的 ${x} 倍` : `差不多是${a}到${b}的直線距離`, places: [['台北', '台中', 132], ['台北', '高雄', 295], ['東京', '大阪', 403], ['東京', '札幌', 833], ['札幌', '福岡', 1419], ['台北', '東京', 2107]], farDay: '滑最遠的一天', farRun: '最長的一趟',
+      dh: '你一共滑了', lap: x => `等於繞操場 ${x} 圈`, yam: x => `等於繞山手線 ${x} 圈`, far: (a, b, x) => x ? `等於${a}到${b}直線距離的 ${x} 倍` : `差不多是${a}到${b}的直線距離`, places: [['台北', '台中', 132], ['台北', '高雄', 295], ['東京', '大阪', 403], ['東京', '札幌', 833], ['札幌', '福岡', 1419], ['台北', '東京', 2107]], farDay: '滑最遠的一天', farRun: '最長一趟',
       mapH: n => `點亮了 ${n} 個都道府縣`, map1: n => `點亮了${n}`, mapS: n => `每一個點都是一座去過的雪場，共 ${n} 座`, abroad: n => `海外 ${n} 座`,
       cmpS: '跟上一季比', cmpY: '跟去年比', sameS: '上一季也只算到同一天', sameY: '去年也只算到同一天', times: x => `${x} 倍`,
       seaH: '每一季的滑雪天數', resH: n => `你去了 ${n} 座雪場`, res1: '你滑過的路線', more: n => `還有 ${n} 座`, unk: '未命名雪場', unkP: p => `${p}的雪場`, sep: '、',
@@ -27,14 +27,14 @@
       tyH: '你是', longest: '最長一趟', high: '最高點', avg: '平均時速', pass: '雪季通行證', passY: '年度通行證', passL: '生涯通行證', pass1: '一日券', fav: '主場', at: '雪場',
       mon: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
       type: {
-        night: ['夜滑住民', a => a.night > .995 ? '每一趟都在傍晚五點後出發' : `${pct(a.night)}% 的趟數在傍晚五點後出發`], early: ['首班纜車員', a => a.days > 1 ? `通常 ${hm(a.medFirst)} 就滑下第一趟` : `${hm(a.firstRun)} 就滑下第一趟`],
+        night: ['夜滑住民', a => a.night > .995 ? '每一趟都在傍晚五點後出發' : `${pct(a.night)}% 的趟數在傍晚五點後出發`], early: ['首班纜車控', a => a.days > 1 ? `通常 ${hm(a.medFirst)} 就滑下第一趟` : `${hm(a.firstRun)} 就滑下第一趟`],
         explore: ['雪場收藏家', a => `${a.days} 天跑了 ${a.resorts.length} 座雪場`], home: ['主場駐村者', a => a.resorts[0].days === a.days ? `${a.days} 天全都在同一座山` : `${a.days} 天裡有 ${a.resorts[0].days} 天在同一座山`],
         speed: ['直線信徒', a => `最高時速衝到 ${a.top.toFixed(1)} km/h`], grind: ['纜車回本王', a => a.days > 1 ? `平均每天滑掉 ${num(a.vpd)} 公尺落差` : `一天滑掉 ${num(a.vpd)} 公尺落差`],
         weekend: ['週末逃跑者', a => a.we > .995 ? '每個滑雪日都是週末' : `${pct(a.we)}% 的滑雪日是週末`], chill: ['悠哉享雪派', a => a.vert ? `平均時速 ${avg(a)} km/h${avg(a) < 25 ? '，不趕時間' : ''}` : '照自己的步調滑']
       }
     },
     ja: {
-      season: 'シーズンふりかえり', recap: '滑走ふりかえり', life: '通算ふりかえり', named: (n, s) => `${n}の${s}`, so: '進行中', fin: 'シーズンアウト', sample: 'サンプル',
+      season: 'シーズンふりかえり', recap: '年間ふりかえり', life: '通算ふりかえり', named: (n, s) => `${n}の${s}`, so: '進行中', fin: 'シーズンアウト', sample: 'サンプル',
       days: '滑走日数', runs: '滑走本数', dist: '滑走距離', vert: '累積標高差', top: '最高速度', resorts: 'スキー場', day: '日', run: '本', nd: n => `${n}日`, nr: n => `${n}本`, na: n => `${n}か所`,
       cover: n => `${n}日分の滑走が、${n}座の山に`, coverR: n => `${n}本の滑走が、${n}座の山に`,
       vh: '滑り降りた標高差', unit: 'メートル', fuji: x => `富士山の頂上から海抜0mまで ${x}回分`, fuji1: '富士山の頂上から海抜0mまでとほぼ同じ', part: x => `富士山の頂上から ${x}% 滑り降りたところ`, left: x => `残り ${x} m`, ten: '1つで10回分',
@@ -42,37 +42,37 @@
       mapH: n => `${n}都道府県で滑った`, map1: n => `${n}で滑った`, mapS: n => `点は訪れたスキー場、全${n}か所`, abroad: n => `海外 ${n}か所`,
       cmpS: '昨シーズンと比べて', cmpY: '去年と比べて', sameS: '昨シーズンも同じ日までの記録で比較', sameY: '去年も同じ日までの記録で比較', times: x => `${x}倍`,
       seaH: 'シーズン別の滑走日数', resH: n => `${n}か所のゲレンデへ`, res1: '滑ったライン', more: n => `ほか${n}か所`, unk: '名称未設定', unkP: p => `${p}のスキー場`, sep: '、',
-      calH: '雪の上にいた日', streak: '最長連続', firstD: '初滑り', busy: 'いちばん滑った月', less: '標高差 小', lessD: '距離 短', most: '大', mostD: '長',
+      calH: '雪の上にいた日', streak: '最長連続', firstD: '初滑り', busy: 'いちばん滑った月', less: '標高差 小', lessD: '距離 小', most: '大', mostD: '長',
       spH: 'いちばん速かった瞬間', spS: '線が太いほど速い', bdH: 'いちばん滑った日', bd1: 'この日の滑走', r1: '1本目', rn: '最後の1本', go: 'スタート', up: 'リフト', down: '滑走',
       clH: '滑り出した時刻', clS: '棒は30分ごとの本数', clN: '17時以降', first: '最も早い1本目', peak: 'ピーク', time: '滑走時間', hr: '時間', min: '分',
-      tyH: 'あなたは', longest: '最長の1本', high: '最高地点', avg: '平均速度', pass: 'シーズンパス', passY: '年間パス', passL: '生涯パス', pass1: '1日券', fav: 'ホーム', at: 'スキー場',
+      tyH: 'あなたは', longest: '最長の1本', high: '最高地点', avg: '平均速度', pass: 'シーズン券', passY: '年間パス', passL: '生涯パス', pass1: '1日券', fav: 'ホームゲレンデ', at: 'スキー場',
       mon: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
       type: {
-        night: ['ナイター族', a => a.night > .995 ? 'すべて17時以降の滑走' : `${pct(a.night)}%が17時以降の滑走`], early: ['始発リフト番長', a => a.days > 1 ? `1本目はだいたい ${hm(a.medFirst)}` : `1本目は ${hm(a.firstRun)}`],
+        night: ['ナイター族', a => a.night > .995 ? 'すべて17時以降の滑走' : `${pct(a.night)}%が17時以降の滑走`], early: ['朝イチ番長', a => a.days > 1 ? `1本目はだいたい ${hm(a.medFirst)}` : `1本目は ${hm(a.firstRun)}`],
         explore: ['ゲレンデ収集家', a => `${a.days}日で${a.resorts.length}か所のスキー場へ`], home: ['ホームの住人', a => a.resorts[0].days === a.days ? `${a.days}日すべて同じ山` : `${a.days}日のうち${a.resorts[0].days}日が同じ山`],
-        speed: ['直滑降の使者', a => `最高速度 ${a.top.toFixed(1)} km/h`], grind: ['リフト券の鬼', a => a.days > 1 ? `1日平均 標高差${num(a.vpd)} m` : `1日で標高差${num(a.vpd)} m`],
-        weekend: ['週末エスケーパー', a => a.we > .995 ? '滑走日はすべて週末' : `滑走日の${pct(a.we)}%が週末`], chill: ['のんびり雪派', a => a.vert ? `平均 ${avg(a)} km/h${avg(a) < 25 ? '、急がず滑る' : ''}` : '自分のペースで滑る']
+        speed: ['直滑降の使者', a => `最高速度 ${a.top.toFixed(1)} km/h`], grind: ['元取りの鬼', a => a.days > 1 ? `1日平均 標高差${num(a.vpd)} m` : `1日で標高差${num(a.vpd)} m`],
+        weekend: ['週末の逃亡者', a => a.we > .995 ? '滑走日はすべて週末' : `滑走日の${pct(a.we)}%が週末`], chill: ['まったり滑走派', a => a.vert ? `平均 ${avg(a)} km/h${avg(a) < 25 ? '、急がず滑る' : ''}` : '自分のペースで滑る']
       }
     },
     en: {
       season: 'Season on snow', recap: 'Year on snow', life: 'Life on snow', named: (n, s) => `${n}${/s$/i.test(n) ? "'" : "'s"} ${s[0].toLowerCase() + s.slice(1)}`, so: 'SO FAR', fin: 'FINAL', sample: 'SAMPLE',
       days: 'Days', runs: 'Runs', dist: 'Distance', vert: 'Vertical', top: 'Top speed', resorts: 'Ski areas', day: '', run: '', nd: n => s_(n, 'day'), nr: n => s_(n, 'run'), na: n => s_(n, 'ski area'),
       cover: n => `${n} days, each one a mountain`, coverR: n => `${n} runs, each one a mountain`,
-      vh: 'You skied down', unit: 'metres', fuji: x => `${x} times from Mt. Fuji's summit to the sea`, fuji1: "About Mt. Fuji's summit down to the sea", part: x => `${x}% of the way down Mt. Fuji`, left: x => `${x} m to go`, ten: 'Each one stands for 10',
+      vh: 'You descended', unit: 'metres', fuji: x => `${x} times from Mt. Fuji's summit to the sea`, fuji1: "About Mt. Fuji's summit down to the sea", part: x => `${x}% of the way down Mt. Fuji`, left: x => `${x} m to go`, ten: 'Each one stands for 10',
       dh: 'You covered', lap: x => `${s_(x, 'lap')} of a running track`, yam: x => `${s_(x, 'lap')} of Tokyo's Yamanote line`, far: (a, b, x) => x ? `${x} times ${a} to ${b}, as the crow flies` : `About ${a} to ${b}, as the crow flies`, places: [['Tokyo', 'Nagano', 178], ['Tokyo', 'Osaka', 403], ['Tokyo', 'Sapporo', 833], ['Sapporo', 'Fukuoka', 1419], ['Sapporo', 'Naha', 2247]], farDay: 'Longest day', farRun: 'Longest run',
       mapH: n => `${n} prefectures lit up`, map1: n => `${n} lit up`, mapS: n => `Every dot is a ski area you visited, ${n} in all`, abroad: n => `${n} abroad`,
       cmpS: 'Against last season', cmpY: 'Against last year', sameS: 'Last season counted up to the same date', sameY: 'Last year counted up to the same date', times: x => `${x}×`,
-      seaH: 'Days by season', resH: n => `You visited ${n} ski areas`, res1: 'The lines you skied', more: n => `and ${n} more`, unk: 'Unnamed ski area', unkP: p => `Ski area in ${p}`, sep: ', ',
+      seaH: 'Days by season', resH: n => `You visited ${n} ski areas`, res1: 'The lines you took', more: n => `and ${n} more`, unk: 'Unnamed ski area', unkP: p => `Ski area in ${p}`, sep: ', ',
       calH: 'Your days on snow', streak: 'Best streak', firstD: 'First day', busy: 'Busiest month', less: 'less vertical', lessD: 'less distance', most: 'more', mostD: 'more',
-      spH: 'Your fastest moment', spS: 'The thicker the line, the faster', bdH: 'Your biggest day', bd1: 'Your day on snow', r1: 'First run', rn: 'Last run', go: 'Start', up: 'Lift', down: 'Skiing',
-      clH: 'When you drop in', clS: 'Runs started in each half hour', clN: 'After 5 pm', first: 'Earliest first run', peak: 'Peak', time: 'Time skiing', hr: 'h', min: 'min',
-      tyH: 'You are', longest: 'Longest run', high: 'Highest point', avg: 'Average speed', pass: 'Season pass', passY: 'Year pass', passL: 'Lifetime pass', pass1: 'Day ticket', fav: 'Home mountain', at: 'Ski area',
+      spH: 'Your fastest moment', spS: 'The thicker the line, the faster', bdH: 'Your biggest day', bd1: 'Your day on snow', r1: 'First run', rn: 'Last run', go: 'Start', up: 'Lift', down: 'Downhill',
+      clH: 'When you drop in', clS: 'Runs started in each half hour', clN: 'After 5 pm', first: 'Earliest first run', peak: 'Peak', time: 'Downhill time', hr: 'h', min: 'min',
+      tyH: 'You are', longest: 'Longest run', high: 'Highest point', avg: 'Average speed', pass: 'Season pass', passY: 'Annual pass', passL: 'Lifetime pass', pass1: 'Day ticket', fav: 'Home mountain', at: 'Ski area',
       mon: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
       type: {
-        night: ['The Night Rider', a => a.night > .995 ? 'Every run started after 5 pm' : `${pct(a.night)}% of runs started after 5 pm`], early: ['First Chair', a => a.days > 1 ? `First run usually by ${hm(a.medFirst)}` : `First run at ${hm(a.firstRun)}`],
+        night: ['The Night Rider', a => a.night > .995 ? 'Every run started after 5 pm' : `${pct(a.night)}% of runs started after 5 pm`], early: ['The Early Bird', a => a.days > 1 ? `First run usually by ${hm(a.medFirst)}` : `First run at ${hm(a.firstRun)}`],
         explore: ['The Collector', a => `${a.resorts.length} ski areas in ${s_(a.days, 'day')}`], home: ['The Local', a => a.resorts[0].days === a.days ? `All ${a.days} days on one mountain` : `${a.resorts[0].days} of ${a.days} days on one mountain`],
-        speed: ['Straightliner', a => `Topped out at ${a.top.toFixed(1)} km/h`], grind: ['Lift Pass Hero', a => a.days > 1 ? `${num(a.vpd)} m of vertical a day` : `${num(a.vpd)} m of vertical in one day`],
-        weekend: ['Weekend Escapee', a => a.we > .995 ? 'Every ski day was a weekend' : `${pct(a.we)}% of ski days were weekends`], chill: ['Easy Rider', a => a.vert ? `${avg(a)} km/h on average${avg(a) < 25 ? ', no rush' : ''}` : 'Skiing at your own pace']
+        speed: ['The Straightliner', a => `Topped out at ${a.top.toFixed(1)} km/h`], grind: ['The Lift Pass Hero', a => a.days > 1 ? `${num(a.vpd)} m of vertical a day` : `${num(a.vpd)} m of vertical in one day`],
+        weekend: ['The Weekend Escapee', a => a.we > .995 ? 'Every ski day was at the weekend' : `${pct(a.we)}% of ski days were at the weekend`], chill: ['The Easy Rider', a => a.vert ? `${avg(a)} km/h on average${avg(a) < 25 ? ', no rush' : ''}` : 'Skiing at your own pace']
       }
     }
   };
