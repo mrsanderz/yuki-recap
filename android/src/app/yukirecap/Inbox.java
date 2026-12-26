@@ -67,9 +67,8 @@ final class Inbox {
   synchronized JSONArray list() throws JSONException {
     JSONArray a = new JSONArray(); long n = 0;
     for (Map.Entry<Integer, File> e : files.entrySet()) {
-      File f = e.getValue(); boolean again = !part(f, 1).equals("0"); n += f.length();
-      if (a.length() > 0 && (again || a.length() == BATCH || n > MAX)) break;
-      a.put(new JSONObject().put("id", e.getKey()).put("name", part(f, 2)).put("folder", !sent.contains(e.getKey()))); if (again) break;
+      File f = e.getValue(); if (a.length() == BATCH || (n += f.length()) > MAX && a.length() > 0) break;
+      a.put(new JSONObject().put("id", e.getKey()).put("name", part(f, 2)).put("folder", !sent.contains(e.getKey()))); if (!part(f, 1).equals("0")) break;
     }
     return a;
   }
