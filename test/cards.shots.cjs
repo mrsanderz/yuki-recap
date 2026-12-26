@@ -27,8 +27,8 @@ function lab(gpx) {
     return s;
   }
   const HP = '白馬八方尾根', small = { n: 10, v: 1518, d: 8600, top: 21.1 };
-  const A25 = ['白馬八方尾根', '野沢温泉スキー場', '志賀高原 焼額山スキー場', '竜王スキーパーク', '苗場スキー場', 'かぐらスキー場', '赤倉観光リゾートスキー場', 'ガーラ湯沢スノーリゾート', 'ニセコユナイテッド', 'ルスツリゾートスキー場', 'キロロスノーワールド', '札幌国際スキー場', '安比高原スキー場', '網張温泉スキー場', '蔵王温泉スキー場', '星野リゾート 猫魔スキー場', 'グランデコスノーリゾート', 'たざわ湖スキー場', '八甲田国際スキー場', 'みやぎ蔵王えぼしリゾート', 'ハンターマウンテン塩原スキー場', 'ホワイトワールド尾瀬岩鞍', 'ダイナランドスキー場', 'ふじてんスノーリゾート', 'びわ湖バレイ スキー場', '安比高原スキー場'].filter((n, i, L) => box[n] && L.indexOf(n) === i);
-  const long = n => { let d = '2025-12-06'; const L = []; for (let i = 0; i < n; i++) { L.push(mk(i, d, A25[i < A25.length ? i : Math.floor(rnd() * rnd() * 7)], { v: 2600 + rnd() * 5200 })); d = add(d, rnd() < .55 ? 1 : 1 + Math.floor(rnd() * 5)); } return L; };
+  const A25 = ['白馬八方尾根', '野沢温泉スキー場', '栂池高原', '竜王スキーパーク', '苗場スキー場', 'かぐらスキー場', '赤倉観光リゾートスキー場', 'ガーラ湯沢スノーリゾート', 'ニセコユナイテッド', 'ルスツリゾートスキー場', 'キロロリゾート', '札幌国際スキー場', '安比高原スキー場', '網張温泉スキー場', '蔵王温泉スキー場', '星野リゾート 猫魔スキー場', 'グランデコスノーリゾート', 'たざわ湖スキー場', '石打丸山スキー場', 'みやぎ蔵王えぼしリゾート', 'ハンターマウンテン塩原スキー場', 'ホワイトワールド尾瀬岩鞍', 'ダイナランドスキー場', '妙高杉ノ原スキー場', 'びわ湖バレイ スキー場']; // 25 in 12 prefectures
+  const long = (n, A = A25) => { let d = '2025-12-06'; const L = []; for (let i = 0; i < n; i++) { L.push(mk(i, d, A[i < A.length ? i : Math.floor(rnd() * rnd() * 7)], { v: 2600 + rnd() * 5200 })); d = add(d, rnd() < .55 ? 1 : 1 + Math.floor(rnd() * 5)); } return L; };
   const years = () => [3, 5, 9, 12, 14, 18, 9, 21, 22, 25, 12].flatMap((n, y) => { let d = `${2016 + y}-12-0${y === 10 ? 1 : 9}`; return Array.from({ length: n }, (_, i) => { const s = mk(i + y, d, A25[Math.floor(rnd() * Math.min(A25.length, 3 + y * 2))]); d = add(d, y === 10 ? 2 : 1 + Math.floor(rnd() * 7)); return s; }); });
   const own = p => S0.filter(s => p(s.date)), agg = (S, key, closed) => Engine.aggregate(S, key, { today: TODAY, closed }), cur = d => d > '2026-07';
   const one = o => mk(20, '2026-12-22', HP, { ...small, ...o });
@@ -52,7 +52,7 @@ function lab(gpx) {
     names: () => [[mk(6, '2026-12-05', '星野リゾート 猫魔スキー場'), mk(20, '2026-12-19', '小海', { pos: [138.45, 36.03], name: 'シャトレーゼスキーリゾート八ヶ岳' }), mk(21, '2026-12-20', '', { pos: [140.7, 39.1], name: '' }), mk(14, '2026-12-21', '厚沢部町民スキー場（太鼓山スキー場）'), mk(15, '2026-12-22', '', { pos: [138.5, 36.4], name: 'Karuizawa Prince Hotel Snow Resort East' })], 's2026', { name: 'すずきのゆきやまだいすきクラブ会長補佐' }],
     name1: () => [[one({ name: 'シャトレーゼスキーリゾート八ヶ岳' })], 's2026', { name: 'Maximilian Featherst' }],
     noname: () => [[one({ name: '' })], 's2026', { name: 'Yan' }],
-    huge: () => { const L = long(60); L.forEach(s => { s.runs.forEach(r => { r.v *= 9; r.d *= 9; }); s.vert *= 9; s.dist *= 9; s.move *= 9; s.top = 128.4; }); return [L, 's2025', { name: 'Yan' }]; },
+    huge: () => { const L = long(60, [...A25, 'ふじてんスノーリゾート', '八甲田国際スキー場', '富良野スキー場']); L.forEach(s => { s.runs.forEach(r => { r.v *= 9; r.d *= 9; }); s.vert *= 9; s.dist *= 9; s.move *= 9; s.top = 128.4; }); return [L, 's2025', { name: 'Yan' }]; },
     tiny: () => [[one({ n: 2, v: 31, d: 412, top: 6.4 })], 's2026'],
     ...(gpx ? { gpx: () => [Engine.sessionsFrom(Engine.parseGPX(gpx)), 's2026'] } : {})
   };
