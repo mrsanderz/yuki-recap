@@ -188,7 +188,7 @@
     head(c, L.calH, C.ink); const val = {}; for (const d of a.byDay) val[d.date] = d[a.main]; const mx = a.best[a.main], ms = [...new Set(a.dates.map(d => d.slice(0, 7)))].slice(-12), n = ms.length, leg = a.days > 4;
     const G = ms.map(m => { const f = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 1)).getUTCDay(), d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(); return { m, f, d, w: Math.ceil((f + d) / 7) }; }), wk = sum(G, g => g.w), gap = n > 6 ? 12 : 22, one = n === 1;
     const month = (m, x, y, z, col) => { if (lang === 'en') return T(c, L.mon[m - 1].toUpperCase(), x, y, z, 'n', col); const w = T(c, m, x, y, z, 'n', col); return T(c, '月', x + w + z * .08, y, z * .46, 'b', col); };
-    const top = one ? 660 : 300, x0 = one ? M : M + 200, cw = (W - M - x0 + 10) / 7, ch = Math.min(one ? cw : 112, ((leg ? 1470 : 1530) - top - gap * (n - 1)) / wk), z = one ? 300 : Math.min(118, ch * 2.2); let y = top, k = 0;
+    const top = one ? 660 : 300, x0 = one ? M : M + 200, cw = (W - M - x0 + 10) / 7, ch = Math.min(one ? cw : 112, ((leg ? 1470 : 1530) - top - gap * (n - 1)) / wk), z = one ? 300 : Math.min(118, ch * 2.2, lang === 'en' ? 16500 / Math.max(...ms.map(m => wide(c, L.mon[+m.slice(5) - 1].toUpperCase(), 100, 'n'))) : 200); let y = top, k = 0;
     G.forEach(({ m, f, d: N, w }) => {
       month(+m.slice(5), M - (one ? 6 : 0), one ? 590 : y + z * .87, z, one ? C.red : C.ink);
       for (let d = 1; d <= N; d++) {
