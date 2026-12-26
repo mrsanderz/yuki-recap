@@ -389,10 +389,10 @@
   }
 
   // ---- the deck: cards that would be empty or repeat another one are left out, and neighbours never share a ground colour
-  const CARDS = { cover, calendar, map, places, distance, vertical, speed, bestday, clock, compare, persona, pass };
+  const CARDS = { cover, calendar, map, places, distance, vertical, speed, bestday, clock, compare, friends: (...x) => root.Friends.draw(...x), persona, pass }; // friends.js draws its own
   const deck = a => {
-    const ele = a.vert > 0, one = a.days === 1, ok = { calendar: !one, map: Object.keys(a.prefs).length > 0, places: !one || a.runs !== 1, distance: a.dist > 0, vertical: ele, speed: a.top > 0, bestday: ele, clock: !one && a.runs > 0, compare: !one && !!a.prev && a.prev[a.main] > 0 };
-    const order = one && ele ? ['cover', 'bestday', 'map', 'places', 'distance', 'vertical', 'speed', 'persona', 'pass'] : ele ? Object.keys(CARDS) : ['cover', 'calendar', 'map', 'distance', 'places', 'speed', 'compare', 'persona', 'pass'];
+    const ele = a.vert > 0, one = a.days === 1, ok = { calendar: !one, map: Object.keys(a.prefs).length > 0, places: !one || a.runs !== 1, distance: a.dist > 0, vertical: ele, speed: a.top > 0, bestday: ele, clock: !one && a.runs > 0, compare: !one && !!a.prev && a.prev[a.main] > 0, friends: !!(root.Friends && a.friends && a.friends.length) };
+    const order = one && ele ? ['cover', 'bestday', 'map', 'places', 'distance', 'vertical', 'speed', 'friends', 'persona', 'pass'] : ele ? Object.keys(CARDS) : ['cover', 'calendar', 'map', 'distance', 'places', 'speed', 'compare', 'friends', 'persona', 'pass'];
     return order.filter(k => ok[k] !== false);
   };
   function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); CARDS[id](c, a, p, o); c.restore(); }
@@ -401,5 +401,5 @@
     const k = document.createElement('canvas'); k.width = k.height = 1; const c = k.getContext('2d'); rec = {}; for (const id of deck(a)) draw(c, id, a, 1, o); const r = rec; rec = null;
     await Promise.race([Promise.allSettled(Object.entries(r).map(([f, s]) => document.fonts.load(f.replace('SZ', 40), [...new Set(s + '0123456789.,:')].join('')))), new Promise(z => setTimeout(z, 6000))]);
   }
-  root.Cards = { kit: { T, bg, rr, head, foot, at, C, M }, TX, W, H, deck, draw, fonts, label, num, short, hm, x1 };
+  root.Cards = { kit: { T, bg, rr, head, foot, at, wide, C, M }, TX, W, H, deck, draw, fonts, label, num, short, hm, x1 };
 })(globalThis);
