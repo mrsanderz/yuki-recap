@@ -1,3 +1,5 @@
+<!-- Everything stays within 33 dp of the middle (54,54): launchers may cut away the rest, and so does the round splash screen. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-<path android:fillColor="#FF3B1D" android:pathData="M66,38m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"/>
-<path android:fillColor="#FFFFFF" android:pathData="M22,76L43,40L54,57L61,48L86,76Z"/><path android:fillColor="#A9E2FF" android:pathData="M43,40L54,57L48,76L38,76L45,58Z"/></vector>
+<path android:fillColor="#FF3B1D" android:pathData="M69,35m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0"/>
+<path android:fillColor="#FFFFFF" android:pathData="M27.5,72.5L47,36.5L58,55.5L64,47.5L80.5,72.5Z"/>
+<path android:fillColor="#A9E2FF" android:pathData="M47,36.5L58,55.5L52.5,63.5L55,72.5L42,72.5L48.5,55.5Z"/></vector>
