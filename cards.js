@@ -120,6 +120,7 @@
   const bg = (c, col) => { c.fillStyle = col; c.fillRect(0, 0, W, H); };
   const rr = (c, x, y, w, h, r, col) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (col) { c.fillStyle = col; c.fill(); } };
   const dot = (c, x, y, r, col, ring, lw) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fillStyle = col; c.fill(); if (ring && r > 1) { c.strokeStyle = ring; c.lineWidth = lw; c.stroke(); } };
+  const base = (P, y) => [[P[0][0], y], ...P, [last(P)[0], y]]; // a profile standing on the line y
   const path = (c, P, close) => { c.beginPath(); P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); if (close) c.closePath(); };
   const head = (c, s, col, sub, sc) => { T(c, s, M, 236, 76, 'b', col, { max: IN }); if (sub) T(c, sub, M, 312, 42, 'm', sc || col, { max: IN }); };
   function foot(c, a, o, col, left) {
@@ -168,8 +169,8 @@
     Q.forEach((q, i) => {
       const u = n > 1 ? i / (n - 1) : 0, e = at(p, i / n * .55, i / n * .55 + .45), rel = q.h / Q[0].h, h = (y1 - y0) * (i ? .86 - .3 * u - .3 * (1 - rel) : 1) * e, w = h * clamp(q.w / q.h / 5.5, .8, 1.25) * 1.75, x = n === 1 ? W * .46 : W * (.02 + .96 * ((.7 + i * .618) % 1)), k = q.k;
       const P = q.v.map((v, j) => [x + w * (j - k) / 89, y1 - v * h]), tip = P[k]; c.lineJoin = 'round';
-      path(c, P, true); c.fillStyle = i ? C.blue : C.red; c.fill(); path(c, [...P.slice(k), ...[[.02, 0], [.05, .2], [-.01, .38], [.05, .58], [.01, .78]].map(([u, v]) => [tip[0] + w * u, y1 - h * v])], true); c.fillStyle = i ? C.navy : '#d92508'; c.fill();
-      path(c, P); c.strokeStyle = C.snow; c.lineWidth = n > 40 ? 4 : n > 14 ? 5 : 7; c.stroke();
+      path(c, base(P, y1), true); c.fillStyle = i ? C.blue : C.red; c.fill(); path(c, [...P.slice(k), [last(P)[0], y1], ...[[.02, 0], [.05, .2], [-.01, .38], [.05, .58], [.01, .78]].map(([u, v]) => [tip[0] + w * u, y1 - h * v])], true); c.fillStyle = i ? C.navy : '#d92508'; c.fill();
+      path(c, base(P, y1)); c.strokeStyle = C.snow; c.lineWidth = n > 40 ? 4 : n > 14 ? 5 : 7; c.stroke();
     });
     c.fillStyle = C.blue; c.fillRect(0, gr, W, H); c.fillStyle = C.snow; c.fillRect(0, gr - 3, W, n > 14 ? 5 : 7);
     const pw = pill(c, a, W - M, 180, L), full = o.name ? L.named(o.name, title(a, L)) : title(a, L), one = wide(c, full, 76, 'b') * .8 <= IN - (pw && pw + 30), y = one ? 640 : 670;
@@ -361,7 +362,7 @@
     c.save(); c.translate(W / 2, 1060 + 80 * (1 - q)); c.rotate(-.06); c.fillStyle = C.ink; c.fillRect(-700, -95, 1400, 190); c.fillStyle = C.red; c.fillRect(-700, -95, 1400, 36); c.fillStyle = C.snow; c.fillRect(-700, -20, 1400, 14); c.fillRect(-700, 20, 1400, 14);
     const g = k => { const f = new Path2D(), w = 455 * k, h = 285 * k; f.moveTo(-w * .75, -h); f.bezierCurveTo(-w * .3, -h * 1.12, w * .3, -h * 1.12, w * .75, -h); f.bezierCurveTo(w * 1.05, -h * .95, w * 1.05, h * .1, w * .86, h * .62); f.bezierCurveTo(w * .7, h * 1.08, w * .3, h * 1.02, w * .17, h * .62); f.bezierCurveTo(w * .08, h * .4, -w * .08, h * .4, -w * .17, h * .62); f.bezierCurveTo(-w * .3, h * 1.02, -w * .7, h * 1.08, -w * .86, h * .62); f.bezierCurveTo(-w * 1.05, h * .1, -w * 1.05, -h * .95, -w * .75, -h); f.closePath(); return f; };
     c.fillStyle = C.ink; c.fill(g(1.07)); const lens = g(.94); c.save(); c.clip(lens); const G = c.createLinearGradient(0, -290, 0, 190); sky.forEach((k, i) => G.addColorStop(i / 2, k)); c.fillStyle = G; c.fillRect(-520, -340, 1040, 680); const front = a.type === 'grind'; if (!front) extra(c);
-    const R = once(a, range).Q, range3 = (from, col, y, h, X) => { X.forEach(([x, k], i) => { const m = R[(from + i) % R.length], mh = h * k * q, mw = h * k * 1.9; path(c, m.v.map((v, j) => [x + mw * (j - m.k) / 89, y - v * mh]), true); c.fillStyle = col; c.fill(); }); c.fillStyle = col; c.fillRect(-520, y - 14, 1040, 400); };
+    const R = once(a, range).Q, range3 = (from, col, y, h, X) => { X.forEach(([x, k], i) => { const m = R[(from + i) % R.length], mh = h * k * q, mw = h * k * 1.9; path(c, base(m.v.map((v, j) => [x + mw * (j - m.k) / 89, y - v * mh]), y), true); c.fillStyle = col; c.fill(); }); c.fillStyle = col; c.fillRect(-520, y - 14, 1040, 400); };
     range3(0, far, 170, 330, a.type === 'home' ? [[60, 1.12]] : a.type === 'explore' ? [[190, 1], [-290, .84], [40, .7], [-140, .62], [330, .74], [-430, .7]] : [[190, 1], [-40, .72], [-290, .84], [420, .66]]); if (front) extra(c); range3(4, near, 250, 200, [[-420, .8], [-170, 1], [90, .7], [330, .95]]);
     c.globalAlpha = .2; c.fillStyle = C.snow; path(c, [[-330, -340], [-190, -340], [-420, 340], [-560, 340]]); c.fill(); path(c, [[-150, -340], [-110, -340], [-340, 340], [-380, 340]]); c.fill(); c.restore(); c.strokeStyle = C.ink; c.lineWidth = 5; c.stroke(lens); c.restore();
     const time = spent(a, L), high = a.maxE > 0 && [L.high, num(a.maxE), 'm'];
@@ -378,7 +379,7 @@
   function pass(c, a, p, o) {
     const L = TX[lang], q = at(p, 0, .6), one = a.days === 1, kind = one ? L.pass1 : a.key === 'all' ? L.passL : a.key[0] === 'y' ? L.passY : L.pass, x = M, y = 172, w = IN, h = 1566, hh = 466, dark = '#d92508'; bg(c, C.blue); c.save(); c.translate(0, -120 * (1 - q)); // it drops in from above
     rr(c, x + 18, y + 22, w, h, 56, C.navy); rr(c, x, y, w, h, 56, C.snow); c.save(); rr(c, x, y, w, h, 56); c.clip(); c.fillStyle = C.red; c.fillRect(x, y, w, hh);
-    once(a, range).Q.slice(0, 5).forEach((m, i) => { const mh = 300 - i * 34, mw = mh * 1.9, cx = x + w * [.62, .18, .9, .4, .02][i]; path(c, [[cx - mw * m.k / 89, y + hh], ...m.v.map((v, j) => [cx + mw * (j - m.k) / 89, y + hh - v * mh]), [cx + mw * (89 - m.k) / 89, y + hh]], true); c.fillStyle = i % 2 ? '#e52d10' : dark; c.fill(); }); c.restore(); rr(c, W / 2 - 80, y + 38, 160, 34, 17, C.blue);
+    once(a, range).Q.slice(0, 5).forEach((m, i) => { const mh = 300 - i * 34, mw = mh * 1.9, cx = x + w * [.62, .18, .9, .4, .02][i]; path(c, base(m.v.map((v, j) => [cx + mw * (j - m.k) / 89, y + hh - v * mh]), y + hh), true); c.fillStyle = i % 2 ? '#e52d10' : dark; c.fill(); }); c.restore(); rr(c, W / 2 - 80, y + 38, 160, 34, 17, C.blue);
     const pw = pill(c, a, x + w - 50, y + 112, L, C.ink), room = w - 106 - (pw ? pw + 30 : 0); if (o.name && split(c, o.name, 52, 'b', room).length > 1) name(c, o.name, x + 56, y + 200, 52, C.snow, room); else { if (o.name) T(c, kind, x + 56, y + 126, 38, 'm', C.snow, { max: room }); T(c, o.name || kind, x + 56, y + (o.name ? 204 : 172), 68, 'b', C.snow, { max: room }); }
     const lw = T(c, one ? dt(a.dates[0]) : label(a.key), x + w - 50, y + hh - 44, 224, 'n', C.snow, { al: 'right', max: 420 }); T(c, L.type[a.type][0], x + 56, y + hh - 46, 60, 'b', C.snow, { max: w - 106 - lw - 36 });
     const time = spent(a, L), ele = a.vert > 0, G = [!one && [L.days, a.days, L.day], ele && [L.runs, num(a.runs), L.run], ele && [L.vert, num(a.vert), 'm'], [L.dist, x1(a.dist / 1000), 'km'], [L.top, a.top.toFixed(1), 'km/h'], one || a.resorts.length < 2 ? time : [L.resorts, a.resorts.length, ''], one && (!ele ? [L.avg, avg(a), 'km/h'] : a.runs > 1 ? [L.longest, x1(a.longest.d / 1000), 'km'] : [L.high, num(a.maxE), 'm'])].filter(Boolean).slice(0, 6);
