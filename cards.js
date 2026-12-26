@@ -149,7 +149,7 @@
       for (let i = 1; i <= T.length; i++) if (T[i - 1][4] === 2 && (i === T.length || T[i][4] !== 2)) {
         const Q = T.slice(a, i), P = []; let d = 0; a = i - 1; if (Q.length < 3) continue; Q.forEach((q, j) => { if (j) d += Math.hypot((q[0] - Q[j - 1][0]) * k, q[1] - Q[j - 1][1]) * 111320; P.push([d, q[2]]); });
         const hi = Math.max(...P.map(q => q[1])), bot = last(P)[1]; if (hi - bot < 5) continue; if (hi - P[0][1] < (hi - bot) * .2) P.unshift([-d * .55, bot]); // the first lift ride is not in the track
-        const w = d - P[0][0], e0 = P[0][1], v = even(P, 90).map((v, j) => Math.max(0, v - e0 - (bot - e0) * j / 89)), m = v.map((_, j) => sum(v.slice(Math.max(0, j - 2), j + 3), q => q) / v.slice(Math.max(0, j - 2), j + 3).length), t = Math.max(...m); o.push({ w, h: hi - bot, s, v: m.map(q => q / t), k: m.indexOf(t) });
+        const w = d - P[0][0], e0 = P[0][1], v = even(P, 90).map((v, j) => Math.max(0, v - e0 - (bot - e0) * j / 89)), m = v.map((_, j) => sum(v.slice(Math.max(0, j - 2), j + 3), q => q) / v.slice(Math.max(0, j - 2), j + 3).length), t = Math.max(...m); if (t > 0 && d > 0) o.push({ w, h: hi - bot, s, v: m.map(q => q / t), k: m.indexOf(t) });
       } }
     return o;
   }
@@ -157,7 +157,7 @@
   // The mountains of the cover, the goggles and the pass, tallest first: one per run for a trip of up to three days, otherwise one per day.
   // Without any elevation they are plain mountains, one per day, as high as the day was long.
   const memo = new WeakMap(), once = (a, f) => memo.get(a) || (memo.set(a, f(a)), memo.get(a));
-  const plain = (d, i) => { const k = 32 + i * 37 % 24, v = Array.from({ length: 90 }, (_, j) => { const t = j <= k ? j / k : (89 - j) / (89 - k); return Math.max(0, t * .96 + t * (1 - t) * .3 * Math.sin(t * 8 + i * 2) + (t > .93 ? .04 : t * .043)); }), m = Math.max(...v); return { h: d.dist, w: d.dist * (5 + i * 7 % 3), v: v.map(x => x / m), k: v.indexOf(m) }; };
+  const plain = (d, i) => { const k = 32 + i * 37 % 24, v = Array.from({ length: 90 }, (_, j) => { const t = j <= k ? j / k : (89 - j) / (89 - k); return Math.max(0, t * .96 + t * (1 - t) * .3 * Math.sin(t * 8 + i * 2) + (t > .93 ? .04 : t * .043)); }), m = Math.max(...v); const h = Math.max(1, d.dist); return { h, w: h * (5 + i * 7 % 3), v: v.map(x => x / m), k: v.indexOf(m) }; };
   const range = a => {
     const few = a.days <= 3, R = few ? hills(a.S) : a.byDay.map(d => { const h = hills(d.L); return h.length ? { ...maxBy(h, q => q.h), h: d.vert } : null; }).filter(Boolean), Q = R.length ? R : a.byDay.map(plain);
     return { few, all: R.length === (few ? a.runs : a.days), Q: Q.sort((x, y) => y.h - x.h) };
@@ -310,7 +310,7 @@
 
   function bestday(c, a, p, o) {
     const L = TX[lang], B = a.best, one = a.days === 1, N = [...new Set(B.L.map(s => place(s.resort, L)))]; bg(c, C.snow);
-    head(c, one ? L.bd1 : L.bdH, C.ink); const dw = T(c, dt(B.date), M - 4, 600, 330, 'n', C.red, { max: IN }), nm = N.join(L.sep), more = split(c, nm, 62, 'b', IN).length > 1 ? 66 : 0; if (a.key === 'all') T(c, B.date.slice(0, 4), M + dw + 24, 600, 110, 'n', C.ink); name(c, nm, M, 706 + more, 62, C.ink, IN);
+    head(c, one ? L.bd1 : L.bdH, C.ink); const yr = a.key === 'all' ? B.date.slice(0, 4) : '', dw = T(c, dt(B.date), M - 4, 600, 330, 'n', C.red, { max: IN - (yr && wide(c, yr, 110, 'n') + 24) }), nm = N.join(L.sep), more = split(c, nm, 62, 'b', IN).length > 1 ? 66 : 0; if (yr) T(c, yr, M + dw + 24, 600, 110, 'n', C.ink); name(c, nm, M, 706 + more, 62, C.ink, IN);
     const S = B.L.filter(s => s.hasEle && s.track.length > 1), Q = S.reduce((x, s) => x.concat(s.track), []); if (Q.length) {
       const t0 = Math.min(...Q.map(t => t[3])), t1 = Math.max(...Q.map(t => t[3]), t0 + 2), lo = Math.min(...Q.map(t => t[2])), hi = Math.max(...Q.map(t => t[2]), lo + 1), x0 = M, y0 = 1400, h = 480 - more, X = m => x0 + 6 + (m - t0) / (t1 - t0) * (IN - 12), Y = e => y0 - 14 - (e - lo) / (hi - lo) * h;
       c.fillStyle = '#d9deea'; c.fillRect(M, Y(hi) - 1, IN, 3); c.fillRect(M, y0, IN, 3); T(c, `${num(hi)} m`, M, Y(hi) - 18, 36, 'm', C.ink);

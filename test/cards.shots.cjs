@@ -38,6 +38,8 @@ function lab(gpx) {
     two: () => [[mk(20, '2026-12-19', HP), mk(21, '2026-12-20', HP)], 's2026', { name: 'Yan' }],
     three: () => [[mk(6, '2026-12-05', 'かぐらスキー場'), mk(20, '2026-12-19', HP), mk(21, '2026-12-20', '竜王スキーパーク')], 's2026'],
     year: () => [S0, 's2025', { sample: true }],
+    sofar: () => [S0, 's2026', { name: 'Yan' }],
+    calyear: () => [S0, 'y2026', {}],
     sixty: () => [long(60), 's2025', { name: 'Yan' }],
     life: () => [years(), 'all', { name: '小雪' }],
     abroad: () => [[mk(3, '2026-01-10', 'Zermatt', { pos: [7.72, 45.98] }), mk(4, '2026-01-11', 'Zermatt', { pos: [7.72, 45.98] }), mk(8, '2026-01-13', 'Verbier', { pos: [7.25, 46.08] }), mk(9, '2026-02-20', 'Whistler Blackcomb', { pos: [-122.95, 50.09] })], 's2025', { name: 'Mika' }],
