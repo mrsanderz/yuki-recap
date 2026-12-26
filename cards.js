@@ -286,7 +286,7 @@
     }
     // sun, big Fuji, then a tally: one small Fuji per 3,776 m
     dot(c, 800, 960 + 60 * (1 - q), 128, C.red); fuji(c, -160, 910 + 240 * (1 - q), 1400, 620, C.blue, C.navy); c.fillStyle = C.navy; c.fillRect(0, 1528, W, H);
-    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .02), fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * .56 + 16) <= (ten ? 166 : 216) ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
+    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .05), fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * .56 + 16) <= (ten ? 166 : 216) ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
     const per = Math.max(5, Math.ceil(N / lines)), gw = IN / per, gh = gw * .56, step = gh + 16, y0 = 1560 + Math.max(0, ((ten ? 150 : 200) - step * Math.ceil(N / per)) / 2);
     for (let i = 0; i < N; i++) { const x = M + (i % per) * gw, y = y0 + Math.floor(i / per) * step, part = F - i, s = fujiShape(x, y, gw * .9, gh); if (at(p, i / N * .7, i / N * .7 + .3) < .5) continue; if (part < 1) { c.globalAlpha = .3; c.fillStyle = C.ice; c.fill(s); c.globalAlpha = 1; } c.fillStyle = C.snow; if (part < 1) { c.save(); c.beginPath(); c.rect(x, y, gw * .9 * part, gh); c.clip(); c.fill(s); c.restore(); } else c.fill(s); }
     if (ten) T(c, L.ten, W - M, 1766, 32, 'm', C.ice, { al: 'right' }); foot(c, a, o, C.snow);
