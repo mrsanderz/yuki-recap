@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.yukirecap" android:versionCode="2" android:versionName="1.1">
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
-  <!-- only for the web fonts; ski data never leaves the phone, which is also why Android's cloud backup is off below -->
-  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- No permissions, not even INTERNET: ski data cannot leave the phone. Android's cloud backup is off below for the same reason. -->
   <!-- since Android 11 an app cannot find, and so not open, another one that it does not name here -->
   <queries><package android:name="jp.co.kdl.yukiyama"/></queries>
   <application android:label="@string/app" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="false" android:enableOnBackInvokedCallback="false">

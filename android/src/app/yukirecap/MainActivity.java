@@ -23,7 +23,8 @@ public class MainActivity extends Activity {
   static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
   static final int PICK = 1, TREE = 2;
   // the bridge below is visible to every script and frame in the WebView, so the page may run nothing but its own files
-  static final Map<String, String> SAFE = Map.of("Content-Security-Policy", "script-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'", "X-Content-Type-Options", "nosniff");
+  static final Map<String, String> SAFE = Map.of("Content-Security-Policy", "script-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'", "X-Content-Type-Options", "nosniff",
+      "Access-Control-Allow-Origin", "https://" + HOST); // for the stylesheet below, which the page expects from another address
   // what yukiyama and file managers call a track: a.gpx, a.gpx (1), a.gpx.xml, yukiyama_20261222_123730.txt
   static final Pattern TRACK = Pattern.compile("(?i)(.*\\.gpx|yukiyama_\\d+_\\d+)([ _.-]*\\(?\\d+\\)?)?(\\.(xml|txt|bin))?([ _.-]*\\(?\\d+\\)?)?|.*\\.zip");
 
@@ -45,8 +46,11 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(bridge, "Android");
     web.setWebViewClient(new WebViewClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-        if (HOST.equals(r.getUrl().getHost())) return serve(r.getUrl().getPath());
-        return r.isForMainFrame() ? missing() : null; // fonts may come from the network; another page in this one's place would inherit the bridge
+        String h = r.getUrl().getHost(); // null for data: and the like
+        if (HOST.equals(h)) return serve(r.getUrl().getPath());
+        if ("fonts.googleapis.com".equals(h)) return serve("/fonts/fonts.css"); // the page's web fonts are part of the app
+        // Nothing goes out to the network, and nothing may come in: another page in this one's place would inherit the bridge.
+        return h != null || r.isForMainFrame() ? missing() : null;
       }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
         // The page's process died, mostly for lack of memory. Records and waiting files are on disk, so build the screen again: at once if it
@@ -81,7 +85,13 @@ public class MainActivity extends Activity {
   @Override protected void onDestroy() { if (live == this) live = null; bridge.drop(); ((FrameLayout) web.getParent()).removeView(web); web.destroy(); super.onDestroy(); }
   /** The page has no history to go back through, and staying in memory keeps a running import or export alive. */
   @Override public void onBackPressed() { moveTaskToBack(true); }
-  void go(Intent i) { runOnUiThread(() -> { try { startActivity(i); } catch (RuntimeException e) { } }); }
+  /** Opens another app, from any thread, and tells whether that worked. */
+  boolean go(Intent i) {
+    FutureTask<Boolean> f = new FutureTask<>(() -> { startActivity(i); return true; });
+    runOnUiThread(f); try { return f.get(5, TimeUnit.SECONDS); } catch (Exception e) { return false; }
+  }
+  /** The share sheet, without this app in it: it accepts every kind of file and so would be offered its own pictures. */
+  boolean choose(Intent i) { return go(Intent.createChooser(i, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[]{getComponentName()})); }
 
   /** Collects the files another app sent. */
   void receive(Intent i) {
@@ -138,7 +148,7 @@ public class MainActivity extends Activity {
     try {
       if (p.startsWith("/inbox/")) return new WebResourceResponse("application/octet-stream", null, 200, "OK", SAFE, new FileInputStream(inbox.get(Integer.parseInt(p.substring(7)))));
       String f = p.equals("/") ? "index.html" : p.substring(1);
-      return new WebResourceResponse(f.endsWith(".js") ? "text/javascript" : "text/html", "utf-8", 200, "OK", SAFE, getAssets().open(f));
+      return new WebResourceResponse(f.endsWith(".js") ? "text/javascript" : f.endsWith(".css") ? "text/css" : f.endsWith(".woff2") ? "font/woff2" : "text/html", "utf-8", 200, "OK", SAFE, getAssets().open(f));
     } catch (Exception e) { return missing(); }
   }
   static WebResourceResponse missing() { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", SAFE, new ByteArrayInputStream(new byte[0])); }
@@ -167,7 +177,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public boolean hasFolder() { return prefs.contains("tree"); }
     /** After the page wipes its records, folder files may come in again. */
     @JavascriptInterface public void forget() { leave(prefs.getString("tree", null)); io.execute(() -> { prefs.edit().remove("seen").apply(); inbox.clear(); }); }
-    @JavascriptInterface public boolean yukiyama() { Intent i = getPackageManager().getLaunchIntentForPackage("jp.co.kdl.yukiyama"); if (i != null) go(i); return i != null; }
+    @JavascriptInterface public boolean yukiyama() { Intent i = getPackageManager().getLaunchIntentForPackage("jp.co.kdl.yukiyama"); return i != null && go(i); }
     /** Back to the app the user came from, to export the next day. */
     @JavascriptInterface public void back() { runOnUiThread(() -> moveTaskToBack(true)); }
     @JavascriptInterface public void toast(String text) { runOnUiThread(() -> Toast.makeText(MainActivity.this, text, Toast.LENGTH_SHORT).show()); }
@@ -189,7 +199,7 @@ public class MainActivity extends Activity {
       Intent i = new Intent(L.size() > 1 ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND).setType(mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       if (L.size() > 1) i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, L); else i.putExtra(Intent.EXTRA_STREAM, L.get(0));
       ClipData c = new ClipData(null, new String[]{mime}, new ClipData.Item(L.get(0))); for (int k = 1; k < L.size(); k++) c.addItem(new ClipData.Item(L.get(k))); i.setClipData(c); // the grant covers only what is in here
-      go(Intent.createChooser(i, null));
+      choose(i);
     }
 
     /** A new file in shared storage, invisible to other apps until publish(). */

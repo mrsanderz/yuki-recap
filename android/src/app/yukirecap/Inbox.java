@@ -11,7 +11,7 @@ import org.json.*;
  */
 final class Inbox {
   static final long MAX = 80L << 20, ROOM = 500L << 20; // per file and altogether: any app can send files here
-  static final int COUNT = 500, BATCH = 50;
+  static final int COUNT = 500, BATCH = 100; // in all, and at a time
   private final File dir; private final TreeMap<Integer, File> files = new TreeMap<>(); private final Set<Integer> sent = new HashSet<>(); private int next = 1;
 
   Inbox(File d) {
