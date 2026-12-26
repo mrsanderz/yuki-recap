@@ -124,13 +124,14 @@ public class MainActivity extends Activity {
         if (c.getLong(3) <= Inbox.MAX) { File f = inbox.copy(open(DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(0)))); if (f == null || !inbox.put(nm, f, false)) continue; } // not readable now: next time
         seen.add(key);
       }
-    } catch (SecurityException e) { leave(); tell(); } // access was taken back
+    } catch (SecurityException e) { leave(t); tell(); } // access was taken back
     catch (RuntimeException e) { } // the folder is away for now, for example on a card that was taken out
     if (seen.size() > n) { prefs.edit().putStringSet("seen", seen).apply(); tell(); }
   }
-  void leave() {
-    String t = prefs.getString("tree", null); prefs.edit().remove("tree").apply();
-    if (t != null) try { getContentResolver().releasePersistableUriPermission(Uri.parse(t), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (SecurityException e) { }
+  /** Gives up a folder, which may have been replaced by another one in the meantime. */
+  void leave(String t) {
+    if (t == null) return; if (t.equals(prefs.getString("tree", null))) prefs.edit().remove("tree").apply();
+    try { getContentResolver().releasePersistableUriPermission(Uri.parse(t), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (SecurityException e) { }
   }
 
   WebResourceResponse serve(String p) {
@@ -149,10 +150,9 @@ public class MainActivity extends Activity {
       if (chooser == null) take(L); // this app was closed to save memory while the picker was open; the page that asked is gone
       else { chooser.onReceiveValue(L.isEmpty() ? null : L.toArray(new Uri[0])); chooser = null; }
     } else if (q == TREE && r == RESULT_OK && d != null && d.getData() != null) {
-      String t = d.getData().toString();
+      String t = d.getData().toString(), old = prefs.getString("tree", null);
       try { getContentResolver().takePersistableUriPermission(d.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (SecurityException e) { return; }
-      if (!t.equals(prefs.getString("tree", t))) leave();
-      prefs.edit().putString("tree", t).apply(); tell(); // onResume comes next and scans it
+      prefs.edit().putString("tree", t).apply(); if (!t.equals(old)) leave(old); tell(); // onResume comes next and scans it
     }
   }
 
@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void folder() { runOnUiThread(() -> { try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), TREE); } catch (ActivityNotFoundException e) { } }); }
     @JavascriptInterface public boolean hasFolder() { return prefs.contains("tree"); }
     /** After the page wipes its records, folder files may come in again. */
-    @JavascriptInterface public void forget() { leave(); io.execute(() -> { prefs.edit().remove("seen").apply(); inbox.clear(); }); }
+    @JavascriptInterface public void forget() { leave(prefs.getString("tree", null)); io.execute(() -> { prefs.edit().remove("seen").apply(); inbox.clear(); }); }
     @JavascriptInterface public boolean yukiyama() { Intent i = getPackageManager().getLaunchIntentForPackage("jp.co.kdl.yukiyama"); if (i != null) go(i); return i != null; }
     /** Back to the app the user came from, to export the next day. */
     @JavascriptInterface public void back() { runOnUiThread(() -> moveTaskToBack(true)); }
