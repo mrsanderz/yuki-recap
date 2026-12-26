@@ -6,12 +6,14 @@ const run = (c, a) => new Promise((ok, no) => spawn(c, a, { stdio: ['ignore', 'i
   const shots = async (lang, app) => {
     const p = await (await b.newContext({ viewport: { width: 356, height: 766 }, deviceScaleFactor: 1.5, locale: LOC[lang], reducedMotion: 'reduce' })).newPage();
     await p.route('https://appassets.androidplatform.net/**', r => { const u = new URL(r.request().url()).pathname; r.fulfill({ body: fs.readFileSync(path.join(root, u)), contentType: u.endsWith('.js') ? 'text/javascript' : 'text/html' }); });
-    if (app) await p.addInitScript(() => { window.Android = { pending: () => '[]', hasFolder: () => false }; });
+    if (app) await p.addInitScript(() => { window.Android = { pending: () => '[]', hasFolder: () => false, back() { }, yukiyama: () => true, toast() { } }; });
     const go = async () => { await p.goto('https://appassets.androidplatform.net/index.html'); await p.waitForSelector('#strip canvas'); await p.waitForTimeout(300); }, cap = async () => { const h = await p.evaluate(() => document.documentElement.scrollHeight); return { h, src: 'data:image/png;base64,' + (await p.screenshot({ fullPage: true })).toString('base64') }; };
     const mid = s => p.locator(s).evaluate(e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + scrollY + r.height / 2 }; });
     await go(); const o = { empty: await cap(), pick: await mid('.pick') };
-    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('yuki-recap', 1); r.onsuccess = () => { const t = r.result.transaction('days', 'readwrite'); Engine.sample().filter(s => s.date > '2025-07' && s.date < '2026-07').forEach(s => t.objectStore('days').put(s)); t.oncomplete = ok; }; }));
-    await go(); await p.evaluate(app => { const m = { zh: n => `加入了 ${n} 個滑雪日。`, ja: n => `${n}日分を追加しました。`, en: n => `Added ${n} ski day${n > 1 ? 's' : ''}.` }; document.getElementById('msg').textContent = m[document.documentElement.lang.slice(0, 2)](app ? 1 : 3); }, app);
+    // all but the last days are there already; those come in through the file picker, so that the page shows what it really shows
+    const n = app ? 1 : 3, late = await p.evaluate(n => new Promise(ok => { const L = Engine.sample().filter(s => s.date > '2025-07' && s.date < '2026-07'), r = indexedDB.open('yuki-recap', 1); r.onsuccess = () => { const t = r.result.transaction('days', 'readwrite'); L.slice(0, -n).forEach(s => t.objectStore('days').put(s)); t.oncomplete = () => ok(Engine.exportBackup(L.slice(-n))); }; }), n);
+    await go(); await p.setInputFiles('#files', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(late) }); await p.waitForSelector('#res:not([hidden])'); await p.waitForTimeout(1500); await p.evaluate(() => scrollTo(0, 0));
+    if (app) o.back = await mid('#rback');
     o.top = await cap(); o.btn = await mid('#all'); o.play = (await mid('#player')).y - 330; await p.context().close(); return o;
   };
   const one = async (kind, lang) => {
