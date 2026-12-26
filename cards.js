@@ -30,7 +30,7 @@
         night: ['夜滑住民', a => a.night > .995 ? '每一趟都在傍晚五點後出發' : `${pct(a.night)}% 的趟數在傍晚五點後出發`], early: ['首班纜車員', a => a.days > 1 ? `通常 ${hm(a.medFirst)} 就滑下第一趟` : `${hm(a.firstRun)} 就滑下第一趟`],
         explore: ['雪場收藏家', a => `${a.days} 天跑了 ${a.resorts.length} 座雪場`], home: ['主場駐村者', a => a.resorts[0].days === a.days ? `${a.days} 天全都在同一座山` : `${a.days} 天裡有 ${a.resorts[0].days} 天在同一座山`],
         speed: ['直線信徒', a => `最高時速衝到 ${a.top.toFixed(1)} km/h`], grind: ['纜車回本王', a => a.days > 1 ? `平均每天滑掉 ${num(a.vpd)} 公尺落差` : `一天滑掉 ${num(a.vpd)} 公尺落差`],
-        weekend: ['週末逃跑者', a => a.we > .995 ? '每個滑雪日都是週末' : `${pct(a.we)}% 的滑雪日是週末`], chill: ['悠哉享雪派', a => a.vert ? `平均時速 ${avg(a)} km/h，不趕時間` : '照自己的步調滑']
+        weekend: ['週末逃跑者', a => a.we > .995 ? '每個滑雪日都是週末' : `${pct(a.we)}% 的滑雪日是週末`], chill: ['悠哉享雪派', a => a.vert ? `平均時速 ${avg(a)} km/h${avg(a) < 25 ? '，不趕時間' : ''}` : '照自己的步調滑']
       }
     },
     ja: {
@@ -51,7 +51,7 @@
         night: ['ナイター族', a => a.night > .995 ? 'すべて17時以降の滑走' : `${pct(a.night)}%が17時以降の滑走`], early: ['始発リフト番長', a => a.days > 1 ? `1本目はだいたい ${hm(a.medFirst)}` : `1本目は ${hm(a.firstRun)}`],
         explore: ['ゲレンデ収集家', a => `${a.days}日で${a.resorts.length}か所のスキー場へ`], home: ['ホームの住人', a => a.resorts[0].days === a.days ? `${a.days}日すべて同じ山` : `${a.days}日のうち${a.resorts[0].days}日が同じ山`],
         speed: ['直滑降の使者', a => `最高速度 ${a.top.toFixed(1)} km/h`], grind: ['リフト券の鬼', a => a.days > 1 ? `1日平均 標高差${num(a.vpd)} m` : `1日で標高差${num(a.vpd)} m`],
-        weekend: ['週末エスケーパー', a => a.we > .995 ? '滑走日はすべて週末' : `滑走日の${pct(a.we)}%が週末`], chill: ['のんびり雪派', a => a.vert ? `平均 ${avg(a)} km/h、急がず滑る` : '自分のペースで滑る']
+        weekend: ['週末エスケーパー', a => a.we > .995 ? '滑走日はすべて週末' : `滑走日の${pct(a.we)}%が週末`], chill: ['のんびり雪派', a => a.vert ? `平均 ${avg(a)} km/h${avg(a) < 25 ? '、急がず滑る' : ''}` : '自分のペースで滑る']
       }
     },
     en: {
@@ -72,7 +72,7 @@
         night: ['The Night Rider', a => a.night > .995 ? 'Every run started after 5 pm' : `${pct(a.night)}% of runs started after 5 pm`], early: ['First Chair', a => a.days > 1 ? `First run usually by ${hm(a.medFirst)}` : `First run at ${hm(a.firstRun)}`],
         explore: ['The Collector', a => `${a.resorts.length} ski areas in ${s_(a.days, 'day')}`], home: ['The Local', a => a.resorts[0].days === a.days ? `All ${a.days} days on one mountain` : `${a.resorts[0].days} of ${a.days} days on one mountain`],
         speed: ['Straightliner', a => `Topped out at ${a.top.toFixed(1)} km/h`], grind: ['Lift Pass Hero', a => a.days > 1 ? `${num(a.vpd)} m of vertical a day` : `${num(a.vpd)} m of vertical in one day`],
-        weekend: ['Weekend Escapee', a => a.we > .995 ? 'Every ski day was a weekend' : `${pct(a.we)}% of ski days were weekends`], chill: ['Easy Rider', a => a.vert ? `${avg(a)} km/h on average, no rush` : 'Skiing at your own pace']
+        weekend: ['Weekend Escapee', a => a.we > .995 ? 'Every ski day was a weekend' : `${pct(a.we)}% of ski days were weekends`], chill: ['Easy Rider', a => a.vert ? `${avg(a)} km/h on average${avg(a) < 25 ? ', no rush' : ''}` : 'Skiing at your own pace']
       }
     }
   };
@@ -100,9 +100,10 @@
     c.fillStyle = col; c.textAlign = o.al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); return w;
   }
   // A big figure that counts up: size and unit stay where the final value puts them, unless the digits in between run wider.
+  // One that has to shrink rises by half the height it lost; returns that, for the line below it.
   function figure(c, fin, cur, y, z, col, unit, uz) {
-    const g = uz * .36, w = wide(c, fin, z, 'n'), max = IN - (unit ? wide(c, unit, uz, 'b') + g : 0), k = Math.min(1, max / w), v = T(c, cur, M - 4, y, z * k, 'n', col, { max });
-    if (unit) T(c, unit, M + Math.max(w * k, v) + g, y, uz, 'b', col);
+    const g = uz * .36, w = wide(c, fin, z, 'n'), max = IN - (unit ? wide(c, unit, uz, 'b') + g : 0), k = Math.min(1, max / w), up = (1 - k) * z * .43, v = T(c, cur, M - 4, y - up, z * k, 'n', col, { max });
+    if (unit) T(c, unit, M + Math.max(w * k, v) + g, y - up, uz, 'b', col); return up;
   }
   // Break a name into two lines when one would have to shrink below 85 %, at the most natural place near the middle.
   function split(c, s, z, k, max) {
@@ -239,8 +240,9 @@
       const q = at(p, i * .12, i * .12 + .5), y = 306 + i * h; c.save(); c.globalAlpha = q; c.translate((1 - q) * 80, 0);
       if (n === 2) { tile(c, [r.best], M, y, IN, h - 220, at(p, i * .12 + .1, 1), 7); name(c, place(r.name, L), M, y + h - 116, 72, C.ink, IN - 340); T(c, L.nd(r.days), W - M, y + h - 146, 52, 'b', C.ink, { al: 'right' }); T(c, amt(r), W - M, y + h - 88, 44, 'm', C.ink, { al: 'right' }); }
       else {
-        const d = Math.min(h - 32, 400), x = M + d + 40, w = IN - d - 40, z0 = Math.min(66, d * .3), two_ = split(c, place(r.name, L), z0, 'b', w).length > 1, z = two_ && n > 3 ? z0 * .86 : z0; tile(c, [r.best], M, y, d, d, at(p, i * .12 + .1, 1), n === 3 ? 6 : 5);
-        name(c, place(r.name, L), x, y + z * (n === 3 ? 1.3 : .92) + (two_ ? z * 1.18 : 0), z, C.ink, w); const by = y + d - (n === 3 ? 34 : 6), nz = Math.min(118, d * .4), m = L.nd(r.days).split(String(r.days)), q2 = T(c, r.days, x, by, nz, 'n', C.ink); T(c, m[1].trim(), x + q2 + 14, by, 40, 'b', C.ink); T(c, amt(r), W - M, by, 44, 'm', C.ink, { al: 'right' });
+        // name and figures as one block, centred beside the tile
+        const d = Math.min(h - 32, 400), x = M + d + 40, w = IN - d - 40, z0 = Math.min(66, d * .3), nm = place(r.name, L), two_ = split(c, nm, z0, 'b', w).length > 1, z = two_ && n > 3 ? z0 * .86 : z0, nz = Math.min(118, d * .4), gap = n > 3 ? 28 : 44, nh = z * .76 + (two_ ? z * 1.18 : 0), ny = y + (d - nh - gap - nz * .86) / 2 + nh, by = ny + gap + nz * .86;
+        tile(c, [r.best], M, y, d, d, at(p, i * .12 + .1, 1), n === 3 ? 6 : 5); name(c, nm, x, ny, z, C.ink, w); const m = L.nd(r.days).split(String(r.days)), q2 = T(c, r.days, x, by, nz, 'n', C.ink); T(c, m[1].trim(), x + q2 + 14, by, 40, 'b', C.ink); T(c, amt(r), W - M, by, 44, 'm', C.ink, { al: 'right' });
       }
       c.restore();
     });
@@ -253,8 +255,8 @@
 
   function distance(c, a, p, o) {
     const L = TX[lang], q = at(p, 0, .8), km = a.dist / 1000, one = a.days === 1, R = one ? a.S.reduce((x, s) => x.concat(s.runs.map(r => r.d)), []) : a.byDay.map(d => d.dist); bg(c, C.snow); head(c, L.dh, C.ink);
-    const kf = v => km >= 1000 ? num(v) : v.toFixed(1); figure(c, kf(km), kf(km * q), 610, 340, C.ink, 'km', 72);
-    const f = L.places.filter(x => km >= x[2]).pop(), t = f ? L.far(f[0], f[1], km / f[2] < 1.1 ? '' : xs(km / f[2])) : km >= 34.5 ? L.yam(xs(km / 34.5)) : km >= .38 ? L.lap(xs(km / .4)) : ''; T(c, t, M, 716, 48, 'm', C.ink, { max: IN });
+    const kf = v => km >= 1000 ? num(v) : v.toFixed(1); const up = figure(c, kf(km), kf(km * q), 610, 340, C.ink, 'km', 72);
+    const f = L.places.filter(x => km >= x[2]).pop(), t = f ? L.far(f[0], f[1], km / f[2] < 1.1 ? '' : xs(km / f[2])) : km >= 34.5 ? L.yam(xs(km / 34.5)) : km >= .38 ? L.lap(xs(km / .4)) : ''; T(c, t, M, 716 - up, 48, 'm', C.ink, { max: IN });
     // Laid end to end on one snaking line: every ski day, or every run of a single day, the longest in yellow. A lone stretch is marked off by the km.
     c.fillStyle = C.red; c.fillRect(0, 800, W, H - 800); const only = R.length < 2, Q = only ? Array.from({ length: clamp(Math.ceil(km), 1, 400) }, (_, i) => Math.min(1000, a.dist - i * 1000)) : R, big = Math.max(...R), tot = sum(Q, v => v), rows = 6, rh = 128, xa = M + 34, xb = W - M - 34, seg = xb - xa, len = rows * seg, y0 = 926;
     const pos = u => { const v = clamp(u, 0, len - .01), r = Math.floor(v / seg), g = v - r * seg; return [r % 2 ? xb - g : xa + g, y0 + r * rh]; }; let acc = 0, hit = false; c.lineCap = 'butt';
@@ -273,8 +275,8 @@
   }
   function vertical(c, a, p, o) {
     const L = TX[lang], q = at(p, 0, .8), f = a.vert / 3776; bg(c, C.ice); head(c, L.vh, C.ink);
-    figure(c, num(a.vert), num(a.vert * q), 610, 340, C.ink, L.unit, 60);
-    T(c, f < 1 ? L.part(f < .01 ? (f * 100).toFixed(1) : Math.min(99, Math.round(f * 100))) : f < 1.05 ? L.fuji1 : L.fuji(xs(f)), M, 716, 48, 'm', C.ink, { max: IN });
+    const up0 = figure(c, num(a.vert), num(a.vert * q), 610, 340, C.ink, L.unit, 60);
+    T(c, f < 1 ? L.part(f < .01 ? (f * 100).toFixed(1) : Math.min(99, Math.round(f * 100))) : f < 1.05 ? L.fuji1 : L.fuji(xs(f)), M, 716 - up0, 48, 'm', C.ink, { max: IN });
     if (f < 1) {
       // less than one Fuji: the way down it so far
       const x = -330, y = 900, fw = 1740, fh = 880, up = 200 * (1 - at(p, 0, .5)), P = []; dot(c, 850, 1010, 118, C.red); c.save(); c.translate(0, up); fuji(c, x, y, fw, fh, C.blue, C.navy); c.fillStyle = C.navy; c.fillRect(0, y + fh - 2, W, 500);
@@ -297,7 +299,7 @@
   }
   function speed(c, a, p, o) {
     const L = TX[lang], s = a.topS, q = at(p, 0, .8); bg(c, C.red); head(c, L.spH, C.snow);
-    figure(c, a.top.toFixed(1), (a.top * q).toFixed(1), 626, 390, C.snow, 'km/h', 64); T(c, `${when(a, s.date)}　${place(s.resort, L)}`, M, 730, 48, 'm', C.snow, { max: IN });
+    const up = figure(c, a.top.toFixed(1), (a.top * q).toFixed(1), 626, 390, C.snow, 'km/h', 64); T(c, `${when(a, s.date)}　${place(s.resort, L)}`, M, 730 - up, 48, 'm', C.snow, { max: IN });
     // turned so that the run always starts top right and ends bottom left: downhill is down, and it fills the card
     const P = quick(s), [lo, la] = P[0], k = Math.cos(la * Math.PI / 180), R = P.map(t => [(t[0] - lo) * k, t[1] - la]), [ex, ey] = last(R), len = R.reduce((m, t, i) => i ? m + Math.hypot(t[0] - R[i - 1][0], t[1] - R[i - 1][1]) : 0, 0), g = Math.hypot(ex, ey) > len * .3 ? Math.atan2(-1, -.8) - Math.atan2(ey, ex) : 0, [cs, sn] = [Math.cos(g), Math.sin(g)];
     const Q = R.map(([x, y]) => [x * cs - y * sn, x * sn + y * cs]), D = Q.map(fit(Q, M + 50, 840, IN - 100, 780)), n = (P.length - 1) * at(p, .1, 1); let b = 0; P.forEach((t, i) => { if (t[2] > P[b][2]) b = i; }); c.lineCap = 'round'; c.strokeStyle = C.snow;
@@ -315,7 +317,7 @@
       const lg = (Q.some(t => t[4] !== 2) ? [[C.red, L.down, 10], ['#9aa3bd', L.up, 6]] : []).map(([k, s, w]) => [k, s, w, wide(c, s, 36, 'm')]); let x = W - M + 36 - sum(lg, l => l[3] + 98); for (const [k, s, w, v] of lg) { c.fillStyle = k; c.fillRect(x, Y(hi) - 30 - w / 2, 46, w); T(c, s, x + 62, Y(hi) - 18, 36, 'm', C.ink); x += 62 + v + 36; }
       for (const s of S) {
         const T = s.track, D = T.map(t => [X(t[3]), Y(t[2])]); c.save(); c.beginPath(); c.rect(0, 0, X(t0 + (t1 - t0) * at(p, 0, 1)) + (p < 1 ? 0 : 20), H); c.clip(); path(c, [...D, [last(D)[0], y0], [D[0][0], y0]], true); c.fillStyle = C.pink; c.globalAlpha = .5; c.fill(); c.globalAlpha = 1; c.lineCap = c.lineJoin = 'round';
-        for (const k of [0, 1]) { c.strokeStyle = k ? C.red : '#9aa3bd'; c.lineWidth = k ? 9 : 5; c.beginPath(); T.forEach((t, i) => { if (i && (t[4] === 2) === !!k) { c.moveTo(...D[i - 1]); c.lineTo(...D[i]); } }); c.stroke(); } c.restore();
+        for (const k of [0, 1]) { c.strokeStyle = k ? C.red : '#9aa3bd'; c.lineWidth = k ? 9 : 5; c.beginPath(); T.forEach((t, i) => { if (i && (t[4] === 2 && t[3] - T[i - 1][3] < 4) === !!k) { c.moveTo(...D[i - 1]); c.lineTo(...D[i]); } }); c.stroke(); } c.restore();
       }
       const st = [1, 2, 5, 10, 15, 30, 60, 120, 180].find(v => (t1 - t0) / v <= 5.5) || 240; for (let m = Math.ceil(t0 / st) * st; m <= t1; m += st) { const x = X(m); c.fillStyle = '#9aa3bd'; c.fillRect(x - 1.5, y0, 3, 14); const s = hm(m).replace(/^0/, ''), v = wide(c, s, 34, 'm') / 2, u = clamp(x, M + v, W - M - v); if (Math.abs(u - x) < 30) T(c, s, u, y0 + 54, 34, 'm', C.ink, { al: 'center' }); }
     }
@@ -337,7 +339,7 @@
 
   function compare(c, a, p, o) {
     const L = TX[lang], V = a.prev, q = at(p, 0, .8), S = a.key[0] === 's', r = a[a.main] / V[a.main], g = (r - 1) * 100; bg(c, C.yellow); head(c, S ? L.cmpS : L.cmpY, C.ink);
-    const rf = v => r >= 10 ? L.times(x1(r * v)) : (g >= 0 ? '+' : '−') + num(Math.abs(g) * v) + '%'; figure(c, rf(1), rf(q), 610, 340, g >= 0 ? C.red : C.ink); T(c, L[a.main], M, 710, 60, 'b', C.ink); if (V.same) T(c, S ? L.sameS : L.sameY, M, 776, 38, 'm', C.ink, { max: IN });
+    const rf = v => r >= 10 ? L.times(x1(r * v)) : (g >= 0 ? '+' : '−') + num(Math.abs(g) * v) + '%'; const up = figure(c, rf(1), rf(q), 610, 340, g >= 0 ? C.red : C.ink); T(c, L[a.main], M, 710 - up, 60, 'b', C.ink); if (V.same) T(c, S ? L.sameS : L.sameY, M, 776 - up, 38, 'm', C.ink, { max: IN });
     const old = label(a.key[0] + (+a.key.slice(1) - 1)), R = [[L.days, a.days, V.days, v => num(v) + (L.day && ' ' + L.day)], [L.runs, a.runs, V.runs, v => num(v) + (L.run && ' ' + L.run)], [L.vert, a.vert, V.vert, v => num(v) + ' m'], [L.dist, a.dist / 1000, V.dist / 1000, v => x1(v) + ' km'], [L.top, a.top, V.top, v => v.toFixed(1) + ' km/h']].filter(x => x[1] && x[2]), y0 = V.same ? 850 : 800, h = Math.min(230, (1790 - y0) / R.length), b = h * .235;
     R.forEach(([l, n, m, f], i) => { const y = y0 + i * h, mx = Math.max(n, m), lw = 130, vw = Math.max(wide(c, f(n), 40, 'b'), wide(c, f(m), 40, 'b')) + 20, w = IN - lw - vw; T(c, l, M, y + 34, 40, 'b', C.ink); [[n, C.ink, label(a.key)], [m, '#c79f00', old]].forEach(([v, col, t], j) => { const yy = y + 50 + j * (b + 10), v2 = Math.max(8, w * v / mx * q); T(c, t, M, yy + b / 2 + 13, 36, 'm', C.ink, { max: lw - 16 }); rr(c, M + lw, yy, v2, b, [0, 8, 8, 0], col); T(c, f(v), M + lw + v2 + 16, yy + b / 2 + 14, 40, j ? 'm' : 'b', C.ink); }); }); foot(c, a, o, C.ink);
   }
