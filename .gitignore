@@ -1,0 +1,4 @@
+android/release.jks
+node_modules/
+*.idsig
+.DS_Store

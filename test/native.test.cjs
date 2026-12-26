@@ -1,0 +1,14 @@
+// The page inside the Android app, with the Java bridge replaced by a recorder.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..');
+(async () => {
+  let t = Date.parse('2026-02-07T00:00:00Z') / 1000, y = 0, z = 900, s = ''; const put = () => { s += `<trkpt lat="${36.789 + y / 111320}" lon="138.782"><ele>${z}</ele><time>${new Date(t * 1000).toISOString()}</time></trkpt>`; };
+  for (let r = 0; r < 4; r++) { for (let i = 0; i < 120; i++) { y -= 10; z += 2.5; t += 4; put(); } for (let i = 0; i < 30; i++) { y += 40; z -= 10; t += 3; put(); } }
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'zh-TW', reducedMotion: 'reduce' })).newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route('https://appassets.androidplatform.net/**', r => { const u = new URL(r.request().url()).pathname; if (u === '/inbox/1') return r.fulfill({ body: `<gpx><trk><trkseg>${s}</trkseg></trk></gpx>`, contentType: 'application/octet-stream' }); if (u.startsWith('/inbox/')) return r.fulfill({ status: 404 }); return r.fulfill({ body: fs.readFileSync(path.join(root, u)), contentType: u.endsWith('.js') ? 'text/javascript' : 'text/html' }); });
+  await p.addInitScript(() => { const q = [{ id: 1, name: 'a.gpx' }, { id: 2, name: 'gone.gpx' }], out = window.out = []; let f; window.log = []; window.Android = { pending: () => JSON.stringify(q), done: i => { log.push('done' + i); q.splice(q.findIndex(x => x.id === i), 1); }, hasFolder: () => false, folder: () => log.push('folder'), forget: () => log.push('forget'), yukiyama: () => false, begin: (name, type, first) => { if (first) out.length = 0; f = { name, type, n: 0, head: '' }; return true; }, chunk: x => { const d = atob(x); f.head ||= d.slice(1, 4); f.n += d.length; return true; }, end: () => { out.push(f); return true; }, share: () => log.push('share') }; });
+  await p.goto('https://appassets.androidplatform.net/index.html'); await p.waitForFunction(() => document.querySelectorAll('.day').length === 1); await p.waitForFunction(() => log.includes('done2'));
+  assert.match(await p.textContent('#msg'), /加入了 1.*gone\.gpx/); await p.waitForFunction(() => document.querySelectorAll('#strip canvas').length === 11);
+  await p.click('#all'); await p.waitForFunction(() => log.includes('share'), null, { timeout: 30000 }); const o = await p.evaluate(() => out); assert.equal(o.length, 11); assert(o.every(f => f.head === 'PNG' && f.n > 5000 && f.type === 'image/png'));
+  await p.click('#nopen'); assert.match(await p.textContent('#msg'), /沒有安裝/); if (process.env.OUT) await p.screenshot({ path: process.env.OUT + '/native.png' });
+  assert.deepEqual(errs, []); console.log('native ok', o.reduce((a, f) => a + f.n, 0)); await b.close();
+})().catch(e => { console.error(e); process.exit(1); });
