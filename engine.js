@@ -10,9 +10,10 @@
   // Local clock of the ski area, from its position: people often export after flying home.
   function tzOffset(la, lo) {
     if (la < -34 && lo > 166) return 12;
-    if (lo >= 73 && lo < 135 && (la > 42.5 || lo < 122 || (la > 38.7 && lo < 126)) && la > 18) return 8;
+    if (lo >= 73 && lo < 135 && (la > 41.5 || lo < 122 || (la > 38.7 && lo < 126)) && la > 18) return 8;
     if (lo >= 122 && lo < 154 && la > 24 && la < 46) return 9;
     if (la > 36 && la < 71 && lo > -5 && lo < 20) return 1;
+    if (la < -17 && lo > -76 && lo < -53) return lo < -70 && la > -39.5 ? -4 : -3; // Chile, Argentina
     return Math.round(lo / 15);
   }
 
@@ -21,12 +22,12 @@
   function parseGPX(text) {
     if (!/<(?:\w+:)?gpx[\s>]/i.test(text)) throw new Error('notgpx');
     const nm = text.match(/<(?:\w+:)?trk>[\s\S]{0,400}?<(?:\w+:)?name>([\s\S]*?)<\//) || text.match(/<(?:\w+:)?name>([\s\S]*?)<\//);
-    const pts = [], re = /<(?:\w+:)?trkpt\b([^>]*[^>\/])>/g, la = /\blat\s*=\s*["']([^"']+)/, lo = /\blon\s*=\s*["']([^"']+)/, tm = /time>\s*([^<\s]+)/, el = /ele>\s*([^<\s]+)/; let m;
+    const pts = [], re = /<(?:\w+:)?trkpt\b([^>]*[^>\/])>/g, la = /\blat\s*=\s*["']([^"']+)/, lo = /\blon\s*=\s*["']([^"']+)/, tm = /time>\s*([^<]*[^<\s])/, el = /ele>\s*([^<\s]+)/; let m;
     while ((m = re.exec(text))) {
       const end = text.indexOf('trkpt', re.lastIndex), q = text.slice(re.lastIndex, end < 0 ? text.length : end), a = la.exec(m[1]), b = lo.exec(m[1]), t = tm.exec(q), e = el.exec(q);
       if (!a || !b || !t) continue;
       // GPX times are UTC even when the zone is missing; Date.parse alone would read those in the phone's own zone
-      const p = { la: +a[1], lo: +b[1], t: Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(t[1]) ? t[1] : t[1] + 'Z') / 1000, e: e ? +e[1] : NaN };
+      const p = { la: +a[1], lo: +b[1], t: Date.parse(/(Z|[+-]\d\d:?\d\d)$/i.test(t[1]) ? t[1] : t[1].replace(' ', 'T') + 'Z') / 1000, e: e ? +e[1] : NaN };
       if (isFinite(p.la) && isFinite(p.lo) && isFinite(p.t)) pts.push(p);
     }
     if (pts.length < 20) throw new Error(!pts.length && /<(?:\w+:)?(trkpt|rtept|wpt)\b/.test(text) ? 'notime' : 'empty');
@@ -48,17 +49,25 @@
     return out;
   }
 
-  let table;
-  function resorts() {
-    if (!table) table = (root.RESORTS || '').split('\n').filter(Boolean).map(l => { const a = l.split('|'); return { n: a[0], x0: +a[1], y0: +a[2], x1: +a[3], y1: +a[4] }; });
-    return table;
+  // Ski areas around a point, kept per 0.1 degree cell: a season has many days in few places.
+  let rows; const cells = {};
+  function resorts(la, lo) {
+    const S = root.RESORTS || '', y = Math.round(la * 10) / 10, x = Math.round(lo * 10) / 10, k = y + ',' + x; if (cells[k]) return cells[k];
+    if (!rows) { // corner, start and end of every line; the few lines near a day are read in full below
+      rows = []; for (let i = 0, e; i < S.length; i = e + 1) {
+        e = S.indexOf('\n', i); if (e < 0) e = S.length; const a = S.indexOf('|', i), b = S.indexOf('|', a + 1);
+        if (a > 0 && a < e) rows.push(+S.slice(a + 1, b), +S.slice(b + 1, S.indexOf('|', b + 1)), i, e);
+      }
+    }
+    const L = cells[k] = []; for (let i = 0; i < rows.length; i += 4) if (Math.abs(rows[i] - x) < .5 && Math.abs(rows[i + 1] - y) < .5) { const a = S.slice(rows[i + 2], rows[i + 3]).split('|'); L.push({ n: a[0], x0: +a[1], y0: +a[2], x1: +a[3], y1: +a[4] }); }
+    return L;
   }
   // P: lon, lat pairs
   function findResort(P) {
     const pad = 0.003, N = P.length; let la = 0, lo = 0;
     for (const p of P) { lo += p[0] / N; la += p[1] / N; }
     const hit = {};
-    for (const r of resorts()) {
+    for (const r of resorts(la, lo)) {
       if (Math.abs(r.x0 - lo) > 0.4 || Math.abs(r.y0 - la) > 0.4) continue;
       let k = 0;
       for (const p of P) if (p[0] > r.x0 - pad && p[0] < r.x1 + pad && p[1] > r.y0 - pad && p[1] < r.y1 + pad) k++;
@@ -75,176 +84,204 @@
   // ---- one ski day. raw holds 4 ints per fix: lat x 1e6, lon x 1e6, unix seconds, height x 10 (NONE when missing).
   // Bump VERSION whenever the numbers change, so stored days are worked out again.
   const VERSION = 2, NONE = -2147483648;
-  const med3 = (a, b, c) => Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
+  const far = (P, i, j) => { const x = P.X[j] - P.X[i], y = P.Y[j] - P.Y[i]; return Math.sqrt(x * x + y * y); }, pace = (P, i, j) => far(P, i, j) / (P.T[j] - P.T[i]);
+  // distance from fix q to where steady straight motion from i to j would have put it
+  const stray = (P, i, j, q) => { const f = (P.T[q] - P.T[i]) / (P.T[j] - P.T[i]), x = P.X[i] + f * (P.X[j] - P.X[i]) - P.X[q], y = P.Y[i] + f * (P.Y[j] - P.Y[i]) - P.Y[q]; return Math.sqrt(x * x + y * y); };
 
-  function analyze(raw, trackName) {
-    const N = raw.length >> 2, mid = 4 * (N >> 1), la0 = raw[mid] / 1e6, lo0 = raw[mid + 1] / 1e6, ky = R * rad, kx = ky * Math.cos(la0 * rad), t0 = raw[2], f64 = () => new Float64Array(n);
-    let n = N; const X = f64(), Y = f64(), T = f64(), Z = f64(); n = 0;
-    // One fix per 2 s: 1 Hz recordings are averaged in pairs, which halves the jitter and still follows the turns.
-    let tall = 0;
-    for (let i = 0; i < N; n++) {
-      const s = raw[4 * i + 2]; let m = 0, me = 0, x = 0, y = 0, t = 0, e = 0;
-      for (; i < N && raw[4 * i + 2] < s + 2; i++) { const q = 4 * i; y += raw[q]; x += raw[q + 1]; t += raw[q + 2] - t0; m++; if (raw[q + 3] !== NONE) { e += raw[q + 3]; me++; } }
-      X[n] = (x / m / 1e6 - lo0) * kx; Y[n] = (y / m / 1e6 - la0) * ky; T[n] = t / m; Z[n] = me ? e / me / 10 : NaN; if (me) tall++;
+  // Metres east and north of the middle fix, seconds since the first, one fix per 2 s: 1 Hz recordings are averaged
+  // in pairs, which halves the jitter and still follows the turns.
+  function path(raw) {
+    const N = raw.length >> 2, m = 4 * (N >> 1), la0 = raw[m] / 1e6, lo0 = raw[m + 1] / 1e6, ky = R * rad, kx = ky * Math.cos(la0 * rad), X = new Float64Array(N), Y = new Float64Array(N), T = new Float64Array(N), Z = new Float64Array(N);
+    let n = 0, tall = 0, k = 1; const P = { X, Y, T, Z, la0, lo0, kx, ky };
+    for (let i = 0; i < 4 * N; n++) {
+      const s = raw[i + 2]; let c = 0, ce = 0, x = 0, y = 0, t = 0, e = 0;
+      for (; i < 4 * N && raw[i + 2] < s + 2; i += 4) { y += raw[i]; x += raw[i + 1]; t += raw[i + 2] - raw[2]; c++; if (raw[i + 3] !== NONE) { e += raw[i + 3]; ce++; } }
+      X[n] = (x / c / 1e6 - lo0) * kx; Y[n] = (y / c / 1e6 - la0) * ky; T[n] = t / c; Z[n] = ce ? e / ce / 10 : NaN; if (ce) tall++;
     }
-    const far = (i, j) => { const x = X[j] - X[i], y = Y[j] - Y[i]; return Math.sqrt(x * x + y * y); }, pace = (i, j) => far(i, j) / (T[j] - T[i]);
-
-    // Up to three fixes that leap out and straight back, faster than the skier before and after, are GPS errors.
-    let k = 1;
-    for (let i = 1; i < n; i++) {
-      const p = k - 1, u = far(p, i); let to = 0;
-      if (u > 25 && u / (T[i] - T[p]) > 2) for (let j = i + 1; j <= i + 3 && j < n && !to; j++) {
-        const v = far(j - 1, j), calm = Math.max(p ? pace(p - 1, p) : 0, j + 1 < n ? pace(j, j + 1) : 0); let off = Infinity;
-        for (let q = i; q < j; q++) { const f = (T[q] - T[p]) / (T[j] - T[p]), x = X[p] + f * (X[j] - X[p]) - X[q], y = Y[p] + f * (Y[j] - Y[p]) - Y[q]; off = Math.min(off, Math.sqrt(x * x + y * y)); }
-        if (off > 25 && off > .4 * (u + v) && Math.min(u / (T[i] - T[p]), v / (T[j] - T[j - 1])) > 1.3 * calm + 2) to = j;
-      }
-      if (to) i = to;
-      if (i >= n) break;
-      X[k] = X[i]; Y[k] = Y[i]; T[k] = T[i]; Z[k++] = Z[i];
-    }
-    n = k;
-
-    // height: drop single spikes, then average over about 12 s
-    const ele = f64(); let hasEle = tall > N / 5 && tall > n * .8, lo = Infinity, hi = -Infinity, rough = 0;
-    if (hasEle) {
-      let last = NaN; for (let i = 0; i < n && isNaN(last); i++) last = Z[i];
-      for (let i = 0; i < n; i++) if (isNaN(Z[i])) Z[i] = last; else last = Z[i];
-      const sum = new Float64Array(n + 1), q = []; for (let i = 0; i < n; i++) sum[i + 1] = sum[i] + (i && i < n - 1 ? med3(Z[i - 1], Z[i], Z[i + 1]) : Z[i]);
-      for (let i = 0, a = 0, b = 0; i < n; i++) { while (T[a] < T[i] - 6) a++; while (b < n - 1 && T[b + 1] <= T[i] + 6) b++; ele[i] = (sum[b + 1] - sum[a]) / (b + 1 - a); lo = Math.min(lo, ele[i]); hi = Math.max(hi, ele[i]); }
-      for (let i = 1, s = Math.ceil(n / 400); i < n - 1; i += s) q.push(Math.abs(Z[i] - (Z[i - 1] + Z[i + 1]) / 2));
-      rough = q.sort((a, b) => a - b)[q.length >> 1] || 0; hasEle = hi - lo > 8;
-    }
-
-    // V: speed over 8 to 16 s, so a single jumpy fix cannot set the record. W: net speed over 16 s or more, near zero when standing still.
-    // MD, MT: distance and time so far, counted only while really moving.
-    const D = f64(), V = f64(), W = f64(), MD = f64(), MT = f64();
-    for (let i = 1; i < n; i++) D[i] = D[i - 1] + far(i - 1, i);
-    for (let i = 0, a = 0, b = 0, c = 0, d = 0; i < n; i++) {
-      while (a < i && T[a + 1] <= T[i] - 4) a++; while (b < n - 1 && T[b] < T[i] + 4) b++;
-      const w = T[b] - T[a], l = i ? T[i] - T[i - 1] : 99, r = i < n - 1 ? T[i + 1] - T[i] : 99, one = (d, a, b) => d > 6 && d <= 30 ? pace(a, b) : 0;
-      V[i] = w > 6 && w <= 16 ? Math.min(D[b] - D[a], 1.15 * far(a, b)) / w : Math.max(one(l, i - 1, i), one(r, i, i + 1)); // sparse fixes: the faster of the two steps
-      while (c < i && T[c + 1] <= T[i] - 8) c++; while (d < n - 1 && T[d] < T[i] + 8) d++;
-      W[i] = d > c ? pace(c, d) : 0;
-    }
-    for (let i = 1; i < n; i++) {
-      const dt = T[i] - T[i - 1], ds = D[i] - D[i - 1], lost = dt > 30, on = lost ? ds > 40 : ds > .7 * dt && Math.max(W[i - 1], W[i]) > .7;
-      const ok = on && ds < 45 * dt; MD[i] = MD[i - 1] + (ok ? ds : 0); MT[i] = MT[i - 1] + (ok ? (lost ? Math.min(dt, ds / 6) : dt) : 0);
-    }
-
-    const kind = new Uint8Array(n), rest = new Uint8Array(n), runs = []; let lifts = 0, first = 0;
-    if (hasEle) {
-      // Turning points of the height; the bar rises when the height itself is noisy.
-      const bar = Math.max(10, 5 * rough), piv = [0]; let dir = 0, ext = 0, a0 = 0, b0 = 0;
-      for (let i = 1; i < n; i++) {
-        if (dir === 0) {
-          if (ele[i] < ele[a0]) a0 = i; if (ele[i] > ele[b0]) b0 = i;
-          if (ele[i] - ele[a0] > bar) { dir = 1; piv.push(a0); ext = i; } else if (ele[b0] - ele[i] > bar) { dir = -1; piv.push(b0); ext = i; }
-        } else if ((ele[i] - ele[ext]) * dir > 0) ext = i;
-        else if ((ele[ext] - ele[i]) * dir > bar) { piv.push(ext); dir = -dir; ext = i; }
-      }
-      piv.push(ext); if (ext < n - 1) piv.push(n - 1);
-
-      // An engine: snow and air cost a skier height, at least 2 % of the distance and more when fast.
-      // Keeping 25 km/h or more for 100 s on less than that is a car or a bus.
-      const car = new Uint8Array(n), E = i => ele[i] + V[i] * V[i] / 19.62;
-      for (let i = 0, j = 0, z = 0; i < n; i++) {
-        while (j < n - 1 && T[j] < T[i] + 100) j++;
-        const dt = T[j] - T[i], L = D[j] - D[i], v = L / dt;
-        if (dt >= 100 && dt < 160 && v > 7 && E(i) - E(j) < L * (.02 + .00018 * v * v)) { car.fill(1, Math.max(i, z), j + 1); z = j + 1; }
-      }
-      // A cable: 900 m or more in four minutes, straight ahead at constant speed. Nobody skis like that, so a gondola down is no run.
-      const cable = new Uint8Array(n);
-      for (let i = 0, j = 0, z = 0; i < n; i++) {
-        while (j < n - 1 && T[j] < T[i] + 240) j++;
-        if (T[j] < T[i] + 240) break;
-        if (far(i, j) < 900) continue;
-        const off = q => { const f = (T[q] - T[i]) / (T[j] - T[i]), x = X[i] + f * (X[j] - X[i]) - X[q], y = Y[i] + f * (Y[j] - Y[i]) - Y[q]; return x * x + y * y > 324 || T[q] - T[q - 1] > 30; };
-        let q = i + 1; if (off((i + j) >> 1)) continue; while (q < j && !off(q)) q++;
-        if (q === j) { cable.fill(1, Math.max(i, z), j + 1); z = j + 1; }
-      }
-
-      // Lifts split the day into runs. A climb under 30 m is a bump inside a run, unless the skier comes back
-      // to its foot or had been at its top before: then it is a short lift or a magic carpet.
-      const back = (i, a, b) => { for (; a <= b; a++) if (far(i, a) < 40) return true; return false; };
-      const up = k => { const a = piv[k - 1], b = piv[k], g = ele[b] - ele[a]; return g >= 30 || g >= 8 && far(a, b) > 50 && (k > 1 && back(b, piv[k - 2], a) || k < piv.length - 1 && back(a, b, piv[k + 1])); };
-      const legs = []; for (let k = 1; k < piv.length; k++) { const a = piv[k - 1], b = piv[k]; if (b > a && up(k)) { let c = 0; for (let i = a; i <= b; i++) c += car[i]; legs.push({ a, b, gain: ele[b] - ele[a], road: c > (b - a) / 2 }); } }
-
-      // The drive goes on until the next lift, however often it stops. It began where the skier last stood or walked, or else where the slopes end.
-      const steep = i => { let a = i, b = i; while (a && D[i] - D[a] < 100) a--; while (b < n - 1 && D[b] - D[i] < 100) b++; return Math.abs(ele[b] - ele[a]) > .13 * (D[b] - D[a]); };
-      const foot = new Uint8Array(n); for (const l of legs) if (!l.road) foot[l.a] = 1;
-      for (let i = 0; i < n; i++) if (car[i]) {
-        let s = i, q = i; while (s && !foot[s] && W[s - 1] > .7 && !steep(s - 1)) { s--; if (V[s] < V[q]) q = s; } car.fill(1, V[q] < 2.2 ? q : s, i);
-        while (i < n - 1 && (car[i + 1] || !foot[i + 1] && !steep(i + 1))) car[++i] = 1;
-      }
-
-      const sum = (M, a, b) => { let s = 0; for (; a < b; a++) if (!rest[a + 1]) s += M[a + 1] - M[a]; return s; };
-      const fell = (a, b) => { let s = 0; for (let k = 1; k < piv.length && piv[k - 1] < b; k++) s += Math.max(0, -sum(ele, Math.max(a, piv[k - 1]), Math.min(b, piv[k]))); return s; };
-      const ski = (a, b, gain) => {
-        // Back within 30 m of the same spot two minutes later is a rest or lunch, however much the fix roams meanwhile.
-        for (let p = a; p < b; p++) if (W[p] < 1.2) for (let q = b; T[q] > T[p] + 120; q--) if (far(p, q) < 30) { while (far(p, q - 1) < far(p, q)) q--; rest.fill(1, p + 1, q + 1); p = q; break; }
-        // After the last fix faster than a walk, a long rest or a long way on foot is no longer part of the run.
-        let q = b; while (q > a && (rest[q] || V[q] < 2.2) && (T[q] - T[q - 1] < 30 || D[q] - D[q - 1] < 40)) q--;
-        if (sum(MD, q, b) > 100) b = q; for (let j = q + 1; j <= b; j++) if (rest[j]) b = j - 1;
-        const top = ele[a]; let bot = top; for (let i = a; i <= b; i++) bot = Math.min(bot, ele[i]);
-        const drop = fell(a, b); if (drop < 25 && !(drop >= 10 && drop > .6 * gain)) return; // a slide across to the next lift
-        let i = a, e = b; while (i < b && ele[i + 1] > top - 3) i++; while (e > i && ele[e - 1] < bot + 3) e--;
-        while (i > a && V[i] > 2.2) i--; while (e < b && V[e] > 2.2) e++;
-        let vt = 0, vi = i, h = top; const dist = sum(MD, i, e);
-        for (let j = i; j <= e; j++) {
-          if (rest[j]) { h = ele[j]; continue; }
-          h = W[j] < .7 ? ele[j] : Math.max(h, ele[j]); // no one is faster than the height lost since standing still allows
-          if (V[j] > vt && V[j] < 39 && V[j] * V[j] < 19.62 * (h - ele[j] + 5)) { vt = V[j]; vi = j; }
+    // Up to three fixes that leap out and back, faster than the skier before and after, are GPS errors. Clear cases go first,
+    // seen in both steps; a leap along the way shows in one step only.
+    const all = n; for (const both of [true, false]) {
+      k = 1; for (let i = 1; i < n; i++) {
+        const p = k - 1, u = far(P, p, i), v = u / (T[i] - T[p]), calm = p ? pace(P, p - 1, p) : 0;
+        if (v > 1.3 * calm + 2 || !both) for (let j = i + 1; j <= i + 3 && j < n; j++) {
+          const s = far(P, j - 1, j), w = s / (T[j] - T[j - 1]), c = 1.3 * Math.max(calm, j + 1 < n ? pace(P, j, j + 1) : 0) + 2;
+          if ((both ? Math.min(v, w) : Math.max(v, w) / 1.6) < c || pace(P, p, j) > c) continue; // the pace must be ordinary without them
+          let off = Infinity; for (let q = i; q < j; q++) off = Math.min(off, stray(P, p, j, q));
+          if (off > (both ? Math.max(25, .4 * (u + s)) : 25)) { i = j; break; }
         }
-        if (dist < 60 || drop < .03 * dist || drop > .7 * dist || vt < 2.2) return;
-        kind.fill(2, i + 1, e + 1); runs.push({ a: i, b: e, dist, drop, top: vt * 3.6, vi, move: sum(MT, i, e), t: T[i] });
-      };
-      let a = piv[0], gain = 0, on = -1;
-      for (const l of [...legs, { a: n - 1, b: n - 1 }]) {
-        for (let i = a; i < l.a;) { while (i < l.a && (car[i] || cable[i])) i++; const s = i; while (i < l.a && !car[i] && !cable[i]) i++; if (i > s) ski(s, i, gain); }
-        if (runs.length && !first) first = on < 0 ? runs[0].a : on; // drawings start with the ride up to the first run
-        if (l.b > l.a) { kind.fill(1, l.a + 1, l.b + 1); if (!l.road && l.gain > .15 * (T[l.b] - T[l.a])) lifts++; }
-        a = l.b; gain = l.gain; on = l.road ? -1 : l.a; while (on >= 0 && on < l.b && ele[on + 1] < ele[l.a] + 3) on++;
+        X[k] = X[i]; Y[k] = Y[i]; T[k] = T[i]; Z[k++] = Z[i];
       }
-      if (!runs.length && hi - lo < 20) hasEle = false; // flat ground: only distance can be trusted
+      n = k;
+    }
+    P.n = n; P.hasEle = tall > all * .8; return P;
+  }
+
+  // Height without single spikes, averaged over about 12 s, and how rough the raw values are.
+  function heights(P) {
+    const { n, T, Z } = P, ele = P.ele = new Float64Array(n); P.lo = Infinity; P.hi = -Infinity; if (!P.hasEle) return;
+    let last = NaN; for (let i = 0; i < n && last !== last; i++) last = Z[i];
+    for (let i = 0; i < n; i++) if (Z[i] !== Z[i]) Z[i] = last; else last = Z[i];
+    const sum = new Float64Array(n + 1), diff = new Float64Array(Math.min(n, 400)), s = n / diff.length;
+    for (let i = 0; i < n; i++) { let z = Z[i]; if (i && i < n - 1) { const a = Z[i - 1], b = Z[i + 1]; z = Math.max(Math.min(a, b), Math.min(Math.max(a, b), z)); } sum[i + 1] = sum[i] + z; }
+    for (let i = 0, a = 0, b = 0; i < n; i++) { while (T[a] < T[i] - 6) a++; while (b < n - 1 && T[b + 1] <= T[i] + 6) b++; const z = ele[i] = (sum[b + 1] - sum[a]) / (b + 1 - a); if (z < P.lo) P.lo = z; if (z > P.hi) P.hi = z; }
+    for (let k = 0; k < diff.length; k++) { const i = Math.floor(k * s); if (i && i < n - 1) diff[k] = Math.abs(Z[i] - (Z[i - 1] + Z[i + 1]) / 2); }
+    P.rough = diff.sort()[diff.length >> 1]; P.hasEle = P.hi - P.lo > 8;
+  }
+
+  // D: distance along the path. V: speed over 8 to 16 s, so a single jumpy fix cannot set the record.
+  // W: net speed over 16 s or more, near zero when standing still. MD, MT: distance and time while really moving.
+  function motion(P) {
+    const { n, T } = P, D = P.D = new Float64Array(n), V = P.V = new Float64Array(n), W = P.W = new Float64Array(n), MD = P.MD = new Float64Array(n), MT = P.MT = new Float64Array(n);
+    for (let i = 1; i < n; i++) D[i] = D[i - 1] + far(P, i - 1, i);
+    for (let i = 0, a = 0, b = 0, c = 0, d = 0; i < n; i++) {
+      const t = T[i]; while (a < i && T[a + 1] <= t - 4) a++; while (b < n - 1 && T[b] < t + 4) b++;
+      const w = T[b] - T[a]; let v = 0;
+      if (w > 6 && w <= 16) v = Math.min(D[b] - D[a], 1.15 * far(P, a, b)) / w;
+      else for (let j = Math.max(1, i); j <= i + 1 && j < n; j++) { const s = T[j] - T[j - 1]; if (s > 6 && s <= 30) v = Math.max(v, (D[j] - D[j - 1]) / s); } // sparse fixes: the faster of the two steps
+      V[i] = v; while (c < i && T[c + 1] <= t - 8) c++; while (d < n - 1 && T[d] < t + 8) d++;
+      W[i] = d > c ? pace(P, c, d) : 0;
+    }
+    for (let i = 1; i < n; i++) {
+      const dt = T[i] - T[i - 1], ds = D[i] - D[i - 1], lost = dt > 30, ok = ds < 45 * dt && (lost ? ds > 40 : ds > .7 * dt && Math.max(W[i - 1], W[i]) > .7);
+      MD[i] = MD[i - 1] + (ok ? ds : 0); MT[i] = MT[i - 1] + (ok ? (lost ? Math.min(dt, ds / 6) : dt) : 0); // no signal: take 6 m/s
+    }
+  }
+
+  // Cars, buses and cables: 1 for every fix on one of them.
+  function engines(P) {
+    const { n, T, D, V, ele } = P, car = new Uint8Array(n), cable = new Uint8Array(n);
+    // Snow and air cost a skier height: at least 2 % of the distance in the best tuck, 3 % over five minutes, more when fast.
+    // Keeping 25 km/h or more on less than that takes an engine.
+    for (const [span, ice, air] of [[100, .02, .00018], [300, .03, .00025]]) for (let i = 0, j = 0; i < n; i++) {
+      while (j < n - 1 && T[j] < T[i] + span) j++;
+      const dt = T[j] - T[i], L = D[j] - D[i], v = L / dt; if (dt < span || dt > span + 60 || v < 7 || V[i] < 6.5 || V[j] < 6.5) continue; // a window that begins on a lift proves nothing
+      if (ele[i] - ele[j] + (V[i] * V[i] - V[j] * V[j]) / 19.62 < L * (ice + air * v * v)) for (let q = j; q >= i && !(q < j && car[q]); q--) car[q] = 1;
+    }
+    // Four minutes straight ahead at a constant 4 to 8 m/s: nobody skis like that, so a gondola down is no run.
+    for (let i = 0, j = 0; i < n; i++) {
+      while (j < n - 1 && T[j] < T[i] + 240) j++;
+      if (T[j] < T[i] + 240) break;
+      const L = far(P, i, j); if (L < 900 || L > 2000 || stray(P, i, j, (i + j) >> 1) > 18) continue;
+      let q = i + 1; while (q < j && T[q] - T[q - 1] <= 30 && stray(P, i, j, q) <= 18) q++;
+      if (q === j) for (; q >= i && !(q < j && cable[q]); q--) cable[q] = 1;
+    }
+    return { car, cable };
+  }
+
+  // Lifts split the day into runs. kind: 1 riding up, 2 skiing; rest: fixes inside a long stop.
+  function descents(P) {
+    const { n, T, D, V, W, MD, MT, ele } = P, { car, cable } = engines(P), kind = P.kind, rest = P.rest, runs = [];
+    // Turning points of the height. A turn needs 10 m, more when the height itself is noisy.
+    const bar = Math.max(10, 5 * P.rough), piv = [0]; let dir = 0, ext = 0, a0 = 0, b0 = 0;
+    for (let i = 1; i < n; i++) {
+      if (dir === 0) {
+        if (ele[i] < ele[a0]) a0 = i; if (ele[i] > ele[b0]) b0 = i;
+        if (ele[i] - ele[a0] > bar) { dir = 1; piv.push(a0); ext = i; } else if (ele[b0] - ele[i] > bar) { dir = -1; piv.push(b0); ext = i; }
+      } else if ((ele[i] - ele[ext]) * dir > 0) ext = i;
+      else if ((ele[ext] - ele[i]) * dir > bar) { piv.push(ext); dir = -dir; ext = i; }
+    }
+    piv.push(ext); if (ext < n - 1) piv.push(n - 1);
+
+    // A climb under 30 m is a bump inside a run, unless the skier comes back to its foot or had been
+    // at its top before: then it is a short lift or a magic carpet.
+    const near = (i, a, b) => { for (; a <= b; a++) if (far(P, i, a) < 40) return true; return false; }, legs = [];
+    const next = (i, d) => { const t = T[i]; while (i + d < n && T[i + d] > t - 20 && T[i + d] < t + 20) i += d; return i; };
+    for (let k = 1; k < piv.length; k++) {
+      const a = piv[k - 1], b = piv[k], gain = ele[b] - ele[a]; if (b <= a || gain < 8) continue;
+      if (Math.min(far(P, a, b), far(P, next(a, -1), next(b, 1))) < Math.max(50, gain)) continue; // the height drifts and the fix jumps while sitting still
+      if (gain < 30 && !(k > 1 && near(b, piv[k - 2], a) || k < piv.length - 1 && near(a, b, piv[k + 1]))) continue;
+      let c = 0; for (let i = a; i <= b; i++) c += car[i]; legs.push({ a, b, gain, road: c > (b - a) / 2 });
     }
 
-    const f = (x, d) => +x.toFixed(d), local = t0 + tzOffset(la0, lo0) * 3600, day = Math.floor((local - 14400) / 86400) * 86400, mins = t => f((local - day + t) / 60, 1); // a ski day turns over at 04:00
+    // A drive goes on until the next lift, however often it stops. It began where the skier last stood or walked, or else where the slopes end.
+    const steep = i => { let a = i, b = i; while (a && D[i] - D[a] < 100) a--; while (b < n - 1 && D[b] - D[i] < 100) b++; return Math.abs(ele[b] - ele[a]) > .13 * (D[b] - D[a]); };
+    const foot = new Uint8Array(n); for (const l of legs) if (!l.road) foot[l.a] = 1;
+    for (let i = 0; i < n; i++) if (car[i]) {
+      let s = i, q = i; while (s && !foot[s] && W[s - 1] > .7 && !steep(s - 1)) { s--; if (V[s] < V[q]) q = s; } car.fill(1, V[q] < 2.2 ? q : s, i);
+      while (i < n - 1 && (car[i + 1] || !foot[i + 1] && !steep(i + 1))) car[++i] = 1;
+    }
+
+    // Sums that leave long stops out; fell adds up every metre lost, so a bump counts again on its far side.
+    const sum = (M, a, b) => { let s = 0; for (; a < b; a++) if (!rest[a + 1]) s += M[a + 1] - M[a]; return s; };
+    const fell = (a, b) => { let s = 0; for (let k = 1; k < piv.length && piv[k - 1] < b; k++) s += Math.max(0, -sum(ele, Math.max(a, piv[k - 1]), Math.min(b, piv[k]))); return s; };
+    const ski = (a, b, gain) => {
+      // Back within 30 m of the same spot two minutes later is a rest or lunch, however much the fix roams meanwhile.
+      const stops = []; for (let p = a; p < b; p++) if (W[p] < 1.2) for (let q = b; T[q] > T[p] + 120; q--) if (far(P, p, q) < 30) { while (T[q - 1] > T[p] + 120 && far(P, p, q - 1) < far(P, p, q)) q--; rest.fill(1, p + 1, q + 1); stops.push([p, q]); p = q; break; }
+      // The run is over at a stop after which hardly any height is lost, or where a long way on foot begins.
+      while (stops.length && fell(stops[stops.length - 1][1], b) < 10) b = stops.pop()[0];
+      let q = b; while (q > a && V[q] < 1.8 && (T[q] - T[q - 1] < 30 || D[q] - D[q - 1] < 40)) q--; if (sum(MD, q, b) > 100) b = q;
+      const drop = fell(a, b), top = ele[a]; if (drop < 25 && !(drop >= 10 && drop > .6 * gain)) return; // a slide across to the next lift
+      let bot = top, i = a, e = b; for (let j = a; j <= b; j++) bot = Math.min(bot, ele[j]);
+      // Leave out the waiting at either end, also when the recording was paused meanwhile.
+      const m = Math.min(3, .1 * (top - bot)), idle = j => rest[j] || T[j] - T[j - 1] > 60 && pace(P, j - 1, j) < .7;
+      while (i < b && (idle(i + 1) || ele[i + 1] > top - m)) i++; while (e > i && (idle(e) || ele[e - 1] < bot + m)) e--;
+      while (i > a && pace(P, i - 1, i) > 2.2) i--; while (e < b && pace(P, e, e + 1) > 2.2) e++;
+      let v = 0, vi = i, h = top; const dist = sum(MD, i, e);
+      for (let j = i; j <= e; j++) {
+        h = rest[j] || W[j] < .7 ? ele[j] : Math.max(h, ele[j]);
+        if (!rest[j] && V[j] > v && V[j] < 39 && V[j] * V[j] < 19.62 * (h - ele[j] + 5)) { v = V[j]; vi = j; } // no faster than the height lost since standing still allows
+      }
+      if (dist < 60 || drop < .03 * dist || drop > .7 * dist || v < 2.2) return;
+      kind.fill(2, i + 1, e + 1); runs.push({ a: i, b: e, dist, drop, top: v * 3.6, vi, move: sum(MT, i, e) });
+    };
+    let a = 0, gain = 0, on = -1; P.lifts = 0; P.first = -1;
+    for (const l of [...legs, { a: n - 1, b: n - 1 }]) {
+      for (let i = a; i < l.a;) { while (i < l.a && (car[i] || cable[i])) i++; const s = i; while (i < l.a && !car[i] && !cable[i]) i++; if (i > s) ski(s, i, gain); }
+      if (runs.length && P.first < 0) P.first = on < 0 ? runs[0].a : on; // drawings start with the ride up to the first run
+      if (l.b > l.a) { kind.fill(1, l.a + 1, l.b + 1); if (!l.road && l.gain > .15 * (T[l.b] - T[l.a])) P.lifts++; } // slower than that is hiking
+      a = l.b; gain = l.gain; on = l.road ? -1 : l.a; while (on >= 0 && on < l.b && ele[on + 1] < ele[l.a] + 3) on++;
+    }
+    if (!runs.length && P.hi - P.lo < 20) P.hasEle = false; // flat ground: only distance can be trusted
+    return runs;
+  }
+
+  // Fixes a to b for drawing: the fewest that stay within tol metres of the path and of the height curve (Douglas-Peucker). Leaves b out.
+  function outline(P, a, b, tol, out) {
+    const { X, Y, T, MT, ele, rest } = P, todo = [a, b];
+    while (todo.length) {
+      const q = todo.pop(), p = todo.pop(), x = X[q] - X[p], y = Y[q] - Y[p], z = ele[q] - ele[p], t = T[q] - T[p] || 1, L = x * x + y * y || 1; let worst = tol * tol, at = 0;
+      for (let i = p + 1; i < q; i++) {
+        if (rest[i]) continue;
+        const dx = X[i] - X[p], dy = Y[i] - Y[p], u = Math.min(1, Math.max(0, (dx * x + dy * y) / L)), ex = u * x - dx, ey = u * y - dy, ez = ele[p] + z * (T[i] - T[p]) / t - ele[i], e = ex * ex + ey * ey + ez * ez;
+        if (e > worst) { worst = e; at = i; }
+      }
+      if (!at && q - p > 1 && t > 150 && MT[q] - MT[p] > t / 2) at = (p + q) >> 1; // cards squeeze breaks over 3 min, and a long ride is no break
+      if (at) todo.push(at, q, p, at); else out.push(p);
+    }
+  }
+
+  const dec = (x, k) => Math.round(x * k) / k;
+  const thin = (a, b, max) => { const o = [], s = Math.max(1, Math.ceil((b - a) / max)); for (let i = a; i < b; i += s) o.push(i); o.push(b); return o; };
+  function analyze(raw, trackName) {
+    const P = path(raw), n = P.n, { X, Y, T, kx, ky, la0, lo0 } = P; heights(P); motion(P); P.kind = new Uint8Array(n); P.rest = new Uint8Array(n);
+    const runs = P.hasEle ? descents(P) : [], ele = P.ele, hasEle = P.hasEle, t0 = raw[2];
     let dist = 0, move = 0, vert = 0, top = 0, tr = null;
     for (const r of runs) { dist += r.dist; move += r.move; vert += r.drop; if (r.top > top) { top = r.top; tr = r; } }
     if (!hasEle) { // no height: distance only, unless the phone just lay around all day
-      let r = 0; for (let i = 0; i < n; i++) { r += Math.sqrt(X[i] * X[i] + Y[i] * Y[i]) / n; if (V[i] < 39) top = Math.max(top, V[i] * 3.6); }
-      if (r > 80) { dist = MD[n - 1]; move = MT[n - 1]; }
+      let x = 0, y = 0, r = 0; for (let i = 0; i < n; i++) { x += X[i] / n; y += Y[i] / n; }
+      for (let i = 0; i < n; i++) { r += Math.sqrt((X[i] - x) ** 2 + (Y[i] - y) ** 2) / n; if (P.V[i] < 39) top = Math.max(top, P.V[i] * 3.6); }
+      if (r > 50) { dist = P.MD[n - 1]; move = P.MT[n - 1]; }
     }
 
-    const A = runs.length ? first : 0, B = runs.length ? runs[runs.length - 1].b : n - 1, thin = (a, b, max) => { const o = [], s = Math.max(1, Math.ceil((b - a) / max)); for (let i = a; i < b; i += s) o.push(i); o.push(b); return o; };
-    const lon = i => lo0 + X[i] / kx, lat = i => la0 + Y[i] / ky;
-    let la = 0, lg = 0, maxE = -Infinity; for (let i = A; i <= B; i++) { la += lat(i) / (B - A + 1); lg += lon(i) / (B - A + 1); maxE = Math.max(maxE, ele[i]); }
-    // The track for drawing: the fewest fixes that stay within tol metres of the path and of the height curve (Douglas-Peucker).
-    const sketch = (a, b, tol) => {
-      const o = [], todo = [a, b];
-      while (todo.length) {
-        const q = todo.pop(), p = todo.pop(), x = X[q] - X[p], y = Y[q] - Y[p], z = ele[q] - ele[p], t = T[q] - T[p] || 1, L = x * x + y * y || 1; let worst = tol * tol, at = 0;
-        for (let i = p + 1; i < q; i++) {
-          if (rest[i]) continue; const u = Math.min(1, Math.max(0, ((X[i] - X[p]) * x + (Y[i] - Y[p]) * y) / L)), ex = X[p] + u * x - X[i], ey = Y[p] + u * y - Y[i], ez = ele[p] + z * (T[i] - T[p]) / t - ele[i], e = ex * ex + ey * ey + ez * ez;
-          if (e > worst) { worst = e; at = i; }
-        }
-        if (!at && q - p > 1 && t > 150 && MT[q] - MT[p] > t / 2) at = (p + q) >> 1; // cards squeeze breaks over 3 min, and a long ride is no break
-        if (at) todo.push(at, q, p, at); else o.push(p);
-      }
-      return o;
-    };
-    let pick, tol = 3; const cuts = [A, ...runs.flatMap(r => [r.a, r.b])]; if (!runs.length) cuts.push(B);
-    do { pick = cuts.slice(1).flatMap((b, i) => b > cuts[i] ? sketch(cuts[i], b, kind[b] === 1 || kind[b] === 0 && runs.length ? 4 * tol : tol) : []); tol *= 1.5; } while (pick.length > 900);
-    pick.push(B);
-    const track = pick.map(i => [f(lon(i), 5), f(lat(i), 5), hasEle ? f(ele[i], 0) : null, mins(T[i]), kind[i]]);
+    const A = runs.length ? P.first : 0, B = runs.length ? runs[runs.length - 1].b : n - 1, lon = i => dec(lo0 + X[i] / kx, 1e5), lat = i => dec(la0 + Y[i] / ky, 1e5);
+    let x = 0, y = 0, maxE = -Infinity; for (let i = A; i <= B; i++) { x += X[i]; y += Y[i]; maxE = Math.max(maxE, ele[i]); }
+    x = lo0 + x / (B - A + 1) / kx; y = la0 + y / (B - A + 1) / ky;
+    const cuts = [A]; for (const r of runs) cuts.push(r.a, r.b); if (!runs.length) cuts.push(B);
+    let pick, tol = 3; do { pick = []; for (let c = 1; c < cuts.length; c++) if (cuts[c] > cuts[c - 1]) outline(P, cuts[c - 1], cuts[c], runs.length && c % 2 ? 4 * tol : tol, pick); tol *= 1.5; } while (pick.length > 900); pick.push(B); // runs in more detail than what lies between them
+
+    const local = t0 + tzOffset(la0, lo0) * 3600, day = Math.floor((local - 14400) / 86400) * 86400, mins = i => dec((local - day + T[i]) / 60, 10); // a ski day turns over at 04:00
     const cleanName = /[^\d\s:\-\/.,TZ_年月日+]/i.test(trackName) && trackName.length < 40 && !/^(track|activity|log|gpx|yukiyama|new|untitled|滑走履歴|滑走ログ)/i.test(trackName) ? trackName : '';
     return {
-      date: new Date(day * 1000).toISOString().slice(0, 10), t0, t1: raw[4 * N - 2], la: f(la, 4), lo: f(lg, 4),
-      resort: findResort(thin(A, B, 200).map(i => [lon(i), lat(i)])) || cleanName, hasEle, dist: f(dist, 0), move: f(move, 0), vert: f(vert, 0), top: f(top, 1), lifts, maxE: hasEle ? f(maxE, 0) : null,
-      runs: runs.map(r => ({ d: f(r.dist, 0), v: f(r.drop, 0), s: f(r.top, 1), m: mins(r.t), z: f(r.move, 0) })),
-      track, fast: tr ? { d: f(tr.dist, 0), v: f(tr.drop, 0), p: thin(tr.a, tr.b, 260).concat(tr.vi).sort((x, y) => x - y).filter((x, i, q) => x !== q[i - 1]).map(i => [f(lon(i), 5), f(lat(i), 5), f(i === tr.vi ? top : Math.min(V[i] * 3.6, top - .1), 1)]) } : null
+      date: new Date(day * 1000).toISOString().slice(0, 10), t0, t1: raw[raw.length - 2], la: dec(y, 1e4), lo: dec(x, 1e4),
+      resort: findResort(thin(A, B, 200).map(i => [lon(i), lat(i)])) || cleanName, hasEle, dist: Math.round(dist), move: Math.round(move), vert: Math.round(vert), top: dec(top, 10), lifts: hasEle ? P.lifts : 0, maxE: hasEle ? Math.round(maxE) : null,
+      runs: runs.map(r => ({ d: Math.round(r.dist), v: Math.round(r.drop), s: dec(r.top, 10), m: mins(r.a), z: Math.round(r.move) })),
+      track: pick.map(i => [lon(i), lat(i), hasEle ? Math.round(ele[i]) : null, mins(i), P.kind[i]]),
+      fast: tr ? { d: Math.round(tr.dist), v: Math.round(tr.drop), p: thin(tr.a, tr.b, 260).concat(tr.vi).sort((x, y) => x - y).filter((x, i, q) => x !== q[i - 1]).map(i => [lon(i), lat(i), dec(i === tr.vi ? top : Math.min(P.V[i] * 3.6, top - .1), 10)]) } : null
     };
   }
+
+  // The id is how a second import is recognised, so its formula must never change.
+  const session = (raw, name, la, lo) => ({ id: raw[2] + '_' + +la.toFixed(3) + '_' + +lo.toFixed(3), ver: VERSION, ...analyze(raw, name), raw });
 
   // One file may hold several days; a ski day turns over at 04:00 local time.
   function sessionsFrom(gpx) {
@@ -253,11 +290,11 @@
     for (let i = 0; i < pts.length;) {
       const s = i, d = day(pts[i]), p = pts[i]; while (i < pts.length && day(pts[i]) === d) i++;
       if (i - s < 20) continue;
-      let raw = new Int32Array(4 * (i - s)), k = 0;
+      const raw = new Int32Array(4 * (i - s)); let k = 0;
       for (let j = s; j < i; j++) { const q = pts[j], t = Math.round(q.t); if (k && raw[k - 2] === t) continue; raw[k++] = Math.round(q.la * 1e6); raw[k++] = Math.round(q.lo * 1e6); raw[k++] = t; raw[k++] = isFinite(q.e) ? Math.round(q.e * 10) : NONE; }
-      raw = raw.slice(0, k); const x = analyze(raw, gpx.name || '');
-      // the id is how a second import is recognised, so its formula must never change
-      if (x.dist > 300) out.push({ id: Math.round(p.t) + '_' + +p.la.toFixed(3) + '_' + +p.lo.toFixed(3), ver: VERSION, ...x, raw });
+      const x = session(raw.slice(0, k), gpx.name || '', p.la, p.lo); if (!(x.dist > 300)) continue;
+      if (x.la < 0 && /-0[56]-/.test(x.date)) x.sea = +x.date.slice(0, 4); // south of the equator one winter runs from June to October
+      out.push(x);
     }
     return out;
   }
@@ -414,23 +451,40 @@
     return new Blob([...parts, ...cen, e], { type: 'application/zip' });
   }
 
-  // Made-up season, run through the same analysis as a real upload.
+  // Made-up seasons for the demo cards: lifts that fan out from a base and carved runs between them, analysed like a real upload.
   function sample() {
-    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const P = { 八方: [36.6995, 137.826, 780, 1050], 苗場: [36.789, 138.782, 900, 880], 野沢: [36.921, 138.446, 570, 1050], ニセコ: [42.862, 140.698, 310, 850], かぐら: [36.862, 138.74, 1000, 820], ルスツ: [42.748, 140.9, 380, 580] };
-    const days = [['2025-01-11', '苗場', 9, 9], ['2025-01-12', '苗場', 8.9, 10], ['2025-02-08', '野沢', 8.8, 12], ['2025-02-09', '野沢', 9, 11], ['2025-02-22', '八方', 8.7, 12], ['2025-03-01', 'かぐら', 9.2, 9], ['2025-12-27', 'かぐら', 8.9, 9], ['2025-12-28', 'かぐら', 9, 10], ['2026-01-10', '苗場', 8.6, 11], ['2026-01-11', '苗場', 8.5, 14], ['2026-01-24', 'かぐら', 9, 10], ['2026-02-07', '八方', 8.4, 13], ['2026-02-08', '八方', 8.3, 17], ['2026-02-15', 'ニセコ', 8.7, 14], ['2026-02-16', 'ニセコ', 8.5, 18], ['2026-02-17', 'ニセコ', 9.2, 12], ['2026-02-18', 'ルスツ', 9, 15], ['2026-03-07', '野沢', 8.5, 13], ['2026-03-08', '野沢', 8.6, 11], ['2026-03-21', 'かぐら', 9.1, 9], ['2026-12-19', '八方', 8.8, 10], ['2026-12-20', '八方', 8.5, 12]];
-    return days.flatMap(([d, r, h, nr]) => {
-      const [la0, lo0, e0, H] = P[r], pts = [], k = Math.cos(la0 * rad); let t = Date.parse(d + 'T00:00:00Z') / 1000 - 32400 + h * 3600, x = 0, y = 0, z = 0;
-      const put = () => pts.push({ la: la0 + y / 111320, lo: lo0 + x / 111320 / k, t, e: e0 + z + (rnd() - 0.5) * 2 });
-      for (let q = 0; q < nr; q++) {
-        const goal = Math.min(H, z + H * (0.3 + rnd() * 0.45)), sx = x, sy = y, rise = goal - z, len = rise * 3.4, ang = 3.6 + rnd() * 0.9, z1 = z;
-        for (let s = 0; s < len; s += 16) { x = sx + Math.cos(ang) * s; y = sy + Math.sin(ang) * s; z = z1 + rise * s / len; put(); t += 4; }
-        t += 60 + rnd() * 200 + (q === (nr >> 1) ? 2700 : 0); put();
-        const drop = z - (q === nr - 1 ? 0 : Math.max(0, z * rnd() * 0.45 - 40)), L = drop * (4.2 + rnd() * 1.6), v0 = 6 + rnd() * 4.5, tx = q % 3 ? sx : (rnd() - 0.3) * 500, ty = q % 3 ? sy : (rnd() - 0.5) * 300, ox = x, oy = y, oz = z, am = 25 + rnd() * 50, w = 2 + Math.floor(rnd() * 4), bend = (rnd() - 0.5) * 420;
-        for (let s = 0; s < L;) { const u = s / L, cx = ox + (tx - ox) * u, cy = oy + (ty - oy) * u, n = Math.sin(u * Math.PI) * (bend + am * Math.sin(u * w * 6.283)); x = cx + n * 0.75; y = cy - n * 0.65; z = oz - drop * (u * 0.85 + 0.15 * u * u); put(); s += v0 * 4 * (0.6 + 0.75 * Math.sin(u * Math.PI)); t += 4; }
-        t += 90 + rnd() * 240; put();
+    let seed = 11; const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = seed * 16807 % 2147483647) / 2147483647);
+    // base lat, lon and height; height gained; uphill heading in degrees from east; size; -1 mirrors the lift plan
+    const P = {
+      八方: [36.702, 137.8365, 770, 1000, 180, 1, 1], 苗場: [36.793, 138.7835, 900, 850, 188, .9, -1], 野沢: [36.918, 138.449, 570, 1050, 8, 1.15, -1], かぐら: [36.884, 138.751, 760, 1040, 214, 1.05, 1],
+      蔵王: [38.167, 140.389, 790, 860, 322, 1.15, 1], ニセコ: [42.857, 140.699, 300, 880, 158, 1.1, 1], ルスツ: [42.743, 140.897, 400, 590, 330, 1, -1], 安比: [39.995, 140.984, 510, 790, 206, 1.05, -1]
+    };
+    const PLAN = [[0, 0, 1330, -330], [70, 170, 1210, 660], [830, -330, 2160, -800], [760, 520, 2080, 300], [160, -330, 1050, -1010], [1580, 60, 2880, 260]], area = {}, buf = new Int32Array(1 << 15); // lifts: uphill and sideways metres
+    const days = [['2025-01-11', '苗場', 9, 9], ['2025-01-12', '苗場', 8.9, 10], ['2025-02-08', '野沢', 8.8, 12], ['2025-02-09', '野沢', 9, 11], ['2025-02-22', '安比', 8.7, 11], ['2025-03-01', '八方', 9.2, 10, 17.6], ['2025-12-27', 'かぐら', 8.9, 9], ['2025-12-28', 'かぐら', 9, 10], ['2026-01-10', '苗場', 8.6, 11], ['2026-01-11', '苗場', 8.5, 13], ['2026-01-24', '蔵王', 9, 12, 19.6], ['2026-02-07', '八方', 8.4, 12], ['2026-02-08', '八方', 8.3, 16], ['2026-02-15', 'ニセコ', 8.7, 13], ['2026-02-16', 'ニセコ', 8.5, 15], ['2026-02-17', 'ニセコ', 9.2, 11], ['2026-02-18', 'ルスツ', 9, 14], ['2026-03-07', '野沢', 8.5, 12], ['2026-03-08', '野沢', 8.6, 11], ['2026-03-21', 'かぐら', 9.1, 9], ['2026-12-19', '八方', 8.8, 10], ['2026-12-20', '八方', 8.5, 12, 18.2]];
+    return days.map(([d, r, h, nr, fast]) => {
+      const [la0, lo0, e0, H, deg, size, flip] = P[r], c = Math.cos(deg * rad), q = Math.sin(deg * rad), k = R * rad, kx = k * Math.cos(la0 * rad); let o = 0, t = Date.parse(d + 'T00:00:00Z') / 1000 - 32400 + h * 3600;
+      // the same lifts whenever this area comes up; height follows the uphill distance
+      const at = (u, v) => ({ x: (u * c - v * flip * q) * size, y: (u * q + v * flip * c) * size, z: e0 + H * Math.pow(Math.max(0, u) / 2900, 1.12) }), L = area[r] || (area[r] = PLAN.map(([a, b, u, v]) => [at(a + rnd(-60, 60) * (a > 100), b + rnd(-70, 70)), at(u + rnd(-110, 110), v + rnd(-130, 130))]));
+      const put = (x, y, z) => { buf[o++] = Math.round((la0 + y / k) * 1e6); buf[o++] = Math.round((lo0 + x / kx) * 1e6); buf[o++] = t; buf[o++] = Math.round((z + rnd(-.4, .4)) * 10); };
+      let i = rnd() < .6 ? 0 : 1;
+      for (let n = 0; n < nr; n++) {
+        const [f, g] = L[i], len = Math.hypot(g.x - f.x, g.y - f.y), v = i % 2 ? 3.8 : 2.9; t += rnd(90, 420);
+        for (let s = 0; s < len; s += v * 30) { put(f.x + (g.x - f.x) * s / len, f.y + (g.y - f.y) * s / len, f.z + (g.z - f.z) * s / len); t += 30; }
+        put(g.x, g.y, g.z); t += rnd(50, 330) + (n === nr >> 1 ? 3100 : n === Math.floor(nr * .8) ? 1300 : 0); put(g.x, g.y, g.z);
+        // next lift: any whose foot lies well below and roughly down the slope; the day ends back at the base
+        const down = j => { const e = L[j][0], x = e.x - g.x, y = e.y - g.y; return g.z - e.z > .1 * H && -(x * c + y * q) > .75 * Math.hypot(x, y); };
+        const next = [0, 1, 2, 3, 4, 5].filter(j => down(j) && (j !== i || rnd() < .4)), show = fast && i > 1 && n > 2, j = show || n === nr - 1 || !next.length ? 0 : next[Math.floor(rnd() * next.length)], e = L[j][0];
+        // one of three courses down: a bend to the left, the middle or the right, with long carved turns on top
+        const dx = e.x - g.x, dy = e.y - g.y, D = Math.hypot(dx, dy), way = show ? 1.5 : Math.floor(rnd() * 3) - 1, bend = D * (.17 * way + .04) + rnd(-20, 20), w = Math.max(1.5, D / 700) + way * .2, am = show ? 95 : Math.min(D * .045, rnd(36, 62)), fall = g.z - e.z;
+        const vm = show ? fast : Math.min(rnd(10.5, 16), Math.sqrt((fall / D - .025) / .0004)); if (show) fast = 0; // one quick run on some days
+        const off = u => { const b = Math.sin(Math.PI * Math.min(1, u)); return bend * b + am * Math.sqrt(b) * Math.sin(6.2832 * w * u + i); };
+        for (let u = 0; u < 1;) {
+          const m = off(u), side = (off(u + .002) - m) / .002; put(g.x + dx * u - dy / D * m, g.y + dy * u + dx / D * m, g.z - fall * (.9 * u + .1 * u * u)); t += 5;
+          u += 5 * vm * (.36 + .64 * Math.sqrt(Math.sin(Math.PI * Math.min(.94, u + .06)))) / Math.sqrt(D * D + side * side);
+        }
+        put(e.x, e.y, e.z); t += rnd(20, 120); put(e.x, e.y, e.z); i = j;
       }
-      return sessionsFrom({ name: '', pts });
+      return session(buf.slice(0, o), '', la0, lo0);
     });
   }
   root.Engine = { VERSION, parseGPX, sessionsFrom, reanalyze, exportBackup, importBackup, periods, aggregate, seasonOf, seaOf, ongoing, prefOf, ymd, unzip, inflate, zip, sample, tzOffset, hav };
