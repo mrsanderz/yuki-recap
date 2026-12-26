@@ -157,6 +157,11 @@ public class AppTest {
     Uri[] u = new Uri[13]; for (int i = 0; i < 12; i++) u[i] = Yukiyama.add("day" + (10 + i) + ".gpx"); u[12] = u[3]; // one of them twice
     start(send(u)); waiting(12); assertEquals(12, pull().size()); assertEquals(12, Yukiyama.opened); settle(); assertEquals(0, MainActivity.inbox.size());
   }
+  @Test public void fileInAnUnusualPlace() throws Exception {
+    ClipData c = ClipData.newRawUri("", Yukiyama.add("clip.gpx")), thumb = ClipData.newRawUri("", Yukiyama.add("thumb.png")); Intent both = send(Yukiyama.add("right.gpx")); both.setClipData(thumb); Intent clip = new Intent(Intent.ACTION_SEND).setType(GPX); clip.setClipData(c);
+    start(new Intent(Intent.ACTION_SEND).setDataAndType(Yukiyama.add("data.gpx"), GPX)); waiting(1); con.newIntent(clip); waiting(2); con.newIntent(new Intent(Intent.ACTION_VIEW).putExtra(Intent.EXTRA_STREAM, Yukiyama.add("extra.gpx"))); waiting(3); con.newIntent(new Intent(Intent.ACTION_SEND).putParcelableArrayListExtra(Intent.EXTRA_STREAM, new ArrayList<>(Arrays.asList(Yukiyama.add("list.gpx"))))); waiting(4);
+    con.newIntent(both); waiting(5); assertEquals("and not the preview picture", Arrays.asList("data.gpx", "clip.gpx", "extra.gpx", "list.gpx", "right.gpx"), names());
+  }
   @Test public void newFileWhilePageIsStillLoading() throws Exception {
     start(main()); con.pause().newIntent(view(Yukiyama.add("a.gpx"))).resume(); con.pause().newIntent(send(Yukiyama.add("b.gpx"))).resume(); waiting(2); assertEquals(new HashSet<>(Arrays.asList("a.gpx", "b.gpx")), new HashSet<>(pull()));
   }
@@ -322,7 +327,7 @@ public class AppTest {
     start(main()); int blue = 0xFF1238D8; assertEquals(blue, ((ColorDrawable) a.getWindow().getDecorView().getBackground()).getColor()); assertEquals(blue, shadowOf(a.web).getBackgroundColor()); assertEquals(0, attr(android.R.attr.windowLightStatusBar)); assertNotEquals(0, attr(android.R.attr.isLightTheme)); if (Build.VERSION.SDK_INT >= 31) assertEquals(blue, attr(android.R.attr.windowSplashScreenBackground));
   }
   @Test @Config(qualifiers = "night") public void darkThemeReachesThePage() { start(main()); assertEquals(0, attr(android.R.attr.isLightTheme)); assertEquals(0, attr(android.R.attr.windowLightStatusBar)); assertEquals(0xFF1238D8, ((ColorDrawable) a.getWindow().getDecorView().getBackground()).getColor()); }
-  @Test @Config(minSdk = 30) public void staysClearOfBarsAndKeyboard() {
+  @Test @Config(sdk = {35, 36}) public void staysClearOfBarsAndKeyboard() {
     start(main()); View box = (View) a.web.getParent(); WindowInsets.Builder b = new WindowInsets.Builder().setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 24, 0, 0)).setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 48));
     box.dispatchApplyWindowInsets(b.build()); assertEquals("24 48", box.getPaddingTop() + " " + box.getPaddingBottom()); box.dispatchApplyWindowInsets(b.setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 700)).build()); assertEquals("24 700", box.getPaddingTop() + " " + box.getPaddingBottom());
   }

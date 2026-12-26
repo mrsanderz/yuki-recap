@@ -17,4 +17,4 @@ CP+=$(ls "$SDK"/platforms/*/android.jar | tail -1)
 OUT=$O/app.apk android/build.sh > "$O/log" 2>&1 || { cat "$O/log"; exit 1; }
 mkdir -p "$O/c/com/android/tools"; printf 'android_resource_apk=%s\nandroid_merged_manifest=%s\nandroid_custom_package=app.yukirecap\n' "$O/app.apk" "$PWD/android/AndroidManifest.xml" > "$O/c/com/android/tools/test_config.properties"
 javac -nowarn --release 17 -cp "$CP" -d "$O/c" android/src/app/yukirecap/*.java android/test/*.java 2>&1 | grep -v -e '^Note:' -e '^Picked up' || true
-java -Xmx1500m --add-opens java.base/java.io=ALL-UNNAMED -Drobolectric.offline=true -Drobolectric.dependency.dir="$CACHE" ${1:+-Drobolectric.enabledSdks="$(IFS=,; echo "$*")"} -cp "$O/c:$CP" app.yukirecap.AppTest 2>&1 | grep -v '^Picked up'
+java -Xmx1500m --add-opens java.base/java.io=ALL-UNNAMED -Drobolectric.offline=true -Drobolectric.dependency.dir="$CACHE" -Drobolectric.enabledSdks="$(IFS=,; echo "${*:-29,35,36}")" -Drobolectric.alwaysIncludeVariantMarkersInTestName=true -cp "$O/c:$CP" app.yukirecap.AppTest 2>&1 | grep -v '^Picked up'

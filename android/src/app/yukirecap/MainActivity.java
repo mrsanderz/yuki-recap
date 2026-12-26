@@ -87,13 +87,15 @@ public class MainActivity extends Activity {
   void receive(Intent i) {
     // opened again from Recents: that brings the old intent back
     if (i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
-    List<Uri> L = new ArrayList<>(); String a = i.getAction();
+    if (!Arrays.asList(Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE).contains(i.getAction())) return;
+    List<Uri> L = new ArrayList<>(); Uri u = i.getData();
     try {
-      if (Intent.ACTION_VIEW.equals(a)) L.add(i.getData());
-      else if ((Intent.ACTION_SEND.equals(a) || Intent.ACTION_SEND_MULTIPLE.equals(a)) && i.getExtras() != null) {
-        Object x = i.getExtras().get(Intent.EXTRA_STREAM);
-        for (Object o : x instanceof List ? (List<?>) x : Collections.singletonList(x)) if (o instanceof Uri) L.add((Uri) o);
-      }
+      // "open with" has the file in data and a share has it in EXTRA_STREAM, but not every app gets that right, so look on
+      if (Intent.ACTION_VIEW.equals(i.getAction()) && u != null) L.add(u);
+      Object x = L.isEmpty() && i.getExtras() != null ? i.getExtras().get(Intent.EXTRA_STREAM) : null;
+      for (Object o : x instanceof List ? (List<?>) x : Collections.singletonList(x)) if (o instanceof Uri) L.add((Uri) o);
+      if (L.isEmpty() && u != null) L.add(u);
+      ClipData c = i.getClipData(); if (L.isEmpty() && c != null) for (int k = 0; k < c.getItemCount(); k++) L.add(c.getItemAt(k).getUri());
     } catch (RuntimeException e) { } // extras that cannot be unpacked; anyone may send anything
     take(L);
   }
