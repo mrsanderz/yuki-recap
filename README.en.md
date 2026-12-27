@@ -84,7 +84,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 The buttons above the picture switch the period, and each shows its number of ski days. There are three kinds:
 
 - Season: 1 July to 30 June. The 25/26 season is July 2025 to June 2026.
-- Year in review: 1 January to 31 December.
+- Year in review: 1 January to 31 December. It has two cards of its own: a bar for each month and the top 5 days. In December and January, that year's recap comes first.
 - All time: every day you have added.
 
 You can look at a season that is still going at any time. It is then compared with last season up to the same date only. When you are done for the winter, tick **My season is over**: the cards are marked FINAL and compared with the whole of last season.
