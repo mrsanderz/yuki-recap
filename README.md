@@ -177,6 +177,8 @@ SDK=/path/to/android-sdk android/build.sh
 
 ## 資料來源與授權
 
+程式碼採 [MIT](LICENSE) 授權：可以自由使用、修改、散布，只要保留版權聲明。下面這些資料、照片和字型不在 MIT 範圍內，各自照原本的授權。
+
 - 雪場名稱和範圍取自 OpenStreetMap，© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，經 [Overture Maps](https://overturemaps.org/) 取得，採 [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) 授權。因此 `resorts.js` 這個檔案本身也以 ODbL 提供。
 - 都道府縣輪廓取自 [Natural Earth](https://www.naturalearthdata.com/)，屬於公眾領域。
 - 字型 Anton 和 Noto Sans 來自 [Google Fonts](https://fonts.google.com/)，採 SIL Open Font License。

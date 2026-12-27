@@ -177,6 +177,8 @@ To host it on GitHub Pages, go to Settings → Pages in the repository, set Sour
 
 ## Data sources and licences
 
+The code is under the [MIT licence](LICENSE): use, change and share it freely as long as the copyright notice stays. The data, photos and fonts below are not covered by it and keep their own licences.
+
 - Ski area names and extents are derived from OpenStreetMap, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), via [Overture Maps](https://overturemaps.org/), under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). `resorts.js` itself is therefore available under the ODbL.
 - Prefecture outlines are from [Natural Earth](https://www.naturalearthdata.com/), in the public domain.
 - The fonts Anton and Noto Sans are from [Google Fonts](https://fonts.google.com/), under the SIL Open Font License.

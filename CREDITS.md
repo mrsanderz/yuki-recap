@@ -1,5 +1,7 @@
 # Credits
 
+The [MIT licence](LICENSE) covers the code only. What is listed here keeps its own licence, also where it is packed into `art.js`, `terrain.js`, `resorts.js` and `japan.js`.
+
 ## Riders on the cards
 
 The four riders are illustrations reworked from photos published under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), found through the [Open Images Dataset](https://storage.googleapis.com/openimages/web/index.html). Changes made: background, brand names and small details removed, enlarged, smoothed, tones flattened, colours shifted. The photographers and the people in the photos have nothing to do with this project and do not endorse it.
@@ -17,6 +19,6 @@ Rendered for this project in Blender; the scripts are in `tools/art`. Mt. Fuji, 
 
 ## Data and fonts
 
-- Ski area locations: © OpenStreetMap contributors, ODbL, via Overture Maps
+- Ski area locations: © OpenStreetMap contributors, ODbL, via Overture Maps (`resorts.js`, and the names and positions in `terrain.js`)
 - Prefecture outlines: Natural Earth, public domain
 - Fonts: Anton, Noto Sans TC, Noto Sans JP, SIL Open Font License

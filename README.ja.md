@@ -177,6 +177,8 @@ GitHub Pagesで公開するには、リポジトリの Settings → Pages で、
 
 ## データの出典とライセンス
 
+コードは [MIT](LICENSE) ライセンスです。著作権表示を残せば、自由に使用・改変・再配布できます。以下のデータ、写真、フォントは MIT の対象外で、それぞれのライセンスに従います。
+
 - スキー場の名前と範囲は OpenStreetMap のデータをもとにしています。© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)、[Overture Maps](https://overturemaps.org/) 経由、ライセンスは [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) です。そのため `resorts.js` 自体もODbLで提供します。
 - 都道府県の輪郭は [Natural Earth](https://www.naturalearthdata.com/)（パブリックドメイン）です。
 - フォントの Anton と Noto Sans は [Google Fonts](https://fonts.google.com/) のもので、ライセンスは SIL Open Font License です。
