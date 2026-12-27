@@ -78,16 +78,16 @@
   const css = new Promise(r => { const l = mk('link', { rel: 'stylesheet', crossOrigin: 'anonymous', onload: r, onerror: r, href: 'https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@500;900&family=Noto+Sans+TC:wght@500;900&display=swap' }); document.head.append(l); setTimeout(r, 6000); });
 
   // ---- player; cards the person unticked stay in the strip but are skipped everywhere else
-  const IN = 2800, HOLD = 6000, skip = new Set((ls.get('skip') || '').split(',').filter(Boolean)), on = id => !skip.has(id); let playing = !calm, t0 = 0, raf = 0, still = false, seen = true, rev = 0, drawn = '';
+  const into = () => K.lasts(deck[cur], stats), HOLD = 3200, skip = new Set((ls.get('skip') || '').split(',').filter(Boolean)), on = id => !skip.has(id); let playing = !calm, t0 = 0, raf = 0, still = false, seen = true, rev = 0, drawn = '';
   // Phones that save power ask for less motion: then nothing moves by itself, but whatever the user taps still plays.
   let acted = !calm; for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, () => { acted = true; }, { capture: true, passive: true });
   const stamp = () => rev + ':' + cur, step = d => { let i = cur; do i = (i + d + deck.length) % deck.length; while (!on(deck[i])); return i; };
   const fill = now => [...$('bars').children].forEach((b, j) => { b.firstChild.style.width = (seq[j] < cur ? 100 : seq[j] > cur ? 0 : now) + '%'; });
   function show(i, go = true) { if (!deck.length) return; cur = i; t0 = performance.now(); still = !go; [...$('strip').children].forEach((e, j) => e.firstChild.setAttribute('aria-current', j === cur)); cancelAnimationFrame(raf); frame(t0); }
   function frame(now) {
-    if (!stats || busy) return; const e = Math.max(0, now - t0), p = !acted || still || !seen ? 1 : Math.min(1, e / IN);
+    if (!stats || busy) return; const e = Math.max(0, now - t0), p = !acted || still || !seen ? 1 : Math.min(1, e / into()), whole = into() + HOLD;
     if (p < 1 || drawn !== stamp()) { K.draw(cx, deck[cur], stats, p, opt()); drawn = p === 1 ? stamp() : ''; }
-    fill(playing ? Math.min(100, e / HOLD * 100) : 100); if (!seen) return; if (playing && e >= HOLD) return show(step(1));
+    fill(playing ? Math.min(100, e / whole * 100) : 100); if (!seen) return; if (playing && e >= whole) return show(step(1));
     if (playing || p < 1) raf = requestAnimationFrame(frame);
   }
   function setPlay(v) { playing = v; $('play').textContent = v ? t().pause : t().play; if (v) show(cur); else { cancelAnimationFrame(raf); still = true; frame(performance.now()); } }
@@ -249,10 +249,10 @@
     if (halt) return halt(); const type = window.MediaRecorder && ['video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
     if (!type || !cv.captureStream) return stat(t().novid);
     lock(true); cancelAnimationFrame(raf); await inked; $('vid').disabled = false; $('vid').textContent = t().stop; const c = mk('canvas', { width: 720, height: 1280 }), g = c.getContext('2d'); g.scale(2 / 3, 2 / 3);
-    const L = seq.map(i => deck[i]), o = opt(), st = stats, each = 3800, chunks = []; K.draw(g, L[0], st, 0, o); let r = null, stopped = false;
+    const L = seq.map(i => deck[i]), o = opt(), st = stats, ins = L.map(id => K.lasts(id, st)), ends = ins.reduce((a, v) => [...a, (a[a.length - 1] || 0) + v + 1100], []), whole = ends[ends.length - 1], chunks = []; K.draw(g, L[0], st, 0, o); let r = null, stopped = false;
     try {
       const m = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }); m.ondataavailable = e => e.data.size && chunks.push(e.data); const end = new Promise((ok, no) => { m.onstop = ok; m.onerror = no; }); m.start(500); const s = performance.now(); halt = () => { stopped = true; };
-      await new Promise(done => { const step = () => { const e = performance.now() - s, i = Math.floor(e / each); if (stopped || i >= L.length) return done(); K.draw(g, L[i], st, Math.min(1, (e - i * each) / 2600), o); stat(t().rec(Math.ceil((L.length * each - e) / 1000))); requestAnimationFrame(step); }; step(); });
+      await new Promise(done => { const step = () => { const e = performance.now() - s, i = ends.findIndex(v => e < v); if (stopped || i < 0) return done(); K.draw(g, L[i], st, Math.min(1, (e - (ends[i - 1] || 0)) / ins[i]), o); stat(t().rec(Math.ceil((whole - e) / 1000))); requestAnimationFrame(step); }; step(); });
       m.stop(); await end; if (!stopped) { const b = new Blob(chunks, { type: type.split(';')[0] }); r = await save(`${base()}.${type.includes('mp4') ? 'mp4' : 'webm'}`, b); if (r === 'show') overlay([b]); }
       if (stopped) stat(''); else said(r);
     } catch { stat(t().novid); }

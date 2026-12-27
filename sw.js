@@ -1,5 +1,5 @@
 // Offline copy of the site itself. Ski days never pass through here: they live in the page's own database.
-const HOME = new URL('./', location).href, NAME = 'yuki-recap ' + HOME + ' ', CACHE = NAME + 'v4', FONTS = 'yuki-recap-fonts', INBOX = 'yuki-recap-inbox';
+const HOME = new URL('./', location).href, NAME = 'yuki-recap ' + HOME + ' ', CACHE = NAME + 'v5', FONTS = 'yuki-recap-fonts', INBOX = 'yuki-recap-inbox';
 const OWN = ['./', 'app.js', 'resorts.js', 'japan.js', 'engine.js', 'cards.js', 'art.js', 'terrain.js', 'manifest.webmanifest', 'icons/icon-192.png'].map(f => new URL(f, HOME).href);
 
 addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(OWN.map(u => new Request(u, { cache: 'reload' })))).then(() => skipWaiting())));

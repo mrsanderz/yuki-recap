@@ -241,11 +241,6 @@
     const z = lay(46)[1] > 1 ? 40 : 46, O = lay(z)[0], rh = z * 1.8; O.forEach(([s, x, r, w]) => { const y = 1545 + r * rh; rr(c, x, y, w, z * 1.5, z, C.gold); T(c, s, x + z * .46, y + z * 1.1, z, 'b', C.ink); }); foot(c, a, o, C.snow);
   }
 
-  // Tracks pressed into the snow: thin for lifts and walking, bold for skiing.
-  function tile(c, S, x, y, w, h, q, lw) {
-    c.save(); const g = Math.min(w, h) * .08, st = Math.ceil(sum(S, s => s.track.length) / 5000), A = S.map(s => s.track.filter((t, i, T) => i % st === 0 || i === T.length - 1)), pr = fit(A.reduce((a, t) => a.concat(t), []), x + g, y + g, w - 2 * g, h - 2 * g); c.lineJoin = c.lineCap = 'round';
-    for (const k of [0, 1, 2]) { c.strokeStyle = ['rgba(47,109,154,.55)', '#ffffff', C.hot][k]; c.lineWidth = [lw * .45, lw * 1.7, lw][k]; if (!k) c.setLineDash([lw * 1.6, lw * 1.4]); else c.setLineDash([]); c.beginPath(); A.forEach((T, j) => { const n = T.length * q, ele = S[j].hasEle; for (let i = 1; i < T.length && i <= n; i++) if (ele ? (T[i][4] === 2) === !!k : k) { c.moveTo(...pr(T[i - 1])); c.lineTo(...pr(T[i])); } }); c.stroke(); } c.setLineDash([]); if (q < 1) for (const T of A) dot(c, ...pr(T[Math.min(T.length - 1, Math.floor(T.length * q))]), lw * 1.5, C.gold, C.ink, lw * .5); c.restore();
-  }
   // ---- the mountain under the tracks: real heights for Japan (terrain.js), elsewhere a surface through the heights on the tracks themselves
   function ground(S, name) {
     const P = S.flatMap(s => s.track), la = P.reduce((a, t) => a + t[1], 0) / P.length, lo = P.reduce((a, t) => a + t[0], 0) / P.length, kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110570; let best = null;
@@ -297,29 +292,44 @@
     for (const [x, y, q] of Tn) { const X = x / 2, Y = y / 2, W_ = 2.6 * q, h_ = 8 * q; if (Y < 0 || Y > h) continue; c.fillStyle = 'rgba(60,92,128,.28)'; c.beginPath(); c.ellipse(X + 2.5, Y, 3.4 * q, 1.2 * q, 0, 0, 7); c.fill(); c.fillStyle = '#35566b'; c.beginPath(); c.moveTo(X, Y - h_); c.lineTo(X + W_, Y); c.lineTo(X - W_, Y); c.fill(); c.fillStyle = 'rgba(240,247,252,.85)'; c.beginPath(); c.moveTo(X, Y - h_); c.lineTo(X - W_ * .15, Y - h_ * .1); c.lineTo(X - W_, Y); c.fill(); }
     const R = { cv, at: t => to(...xy(t)) }; if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(id, R); return R;
   }
-  // The day's lines as whole rides: skiing stays a curve, a lift becomes the straight cable it is, and gaps in the recording are not bridged.
-  function rides_(S) {
-    const out = [], gap = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110570); for (const s of S) { const T = s.track, L = []; for (let i = 1; i < T.length;) { const k = T[i][4]; let j = i; while (j + 1 < T.length && T[j + 1][4] === k) j++; if (k) { let P = [T[i - 1]]; for (let q = i; q <= j; q++) { if (T[q][3] - T[q - 1][3] > 2.5 && k === 2) { if (P.length > 1) L.push({ k, P }); P = []; } P.push(T[q]); } if (P.length > 1) L.push({ k, P }); } i = j + 1; } out.push(L.filter(({ k, P }) => { const len = P.reduce((a, t, i) => i ? a + gap(P[i - 1], t) : 0, 0), up = gap(P[0], last(P)); return k === 2 ? len > 60 : up > 120 && up > .85 * len && (P[0][2] == null || last(P)[2] - P[0][2] > 20); })); }
-    const seenL = []; for (const L of out) for (const x of L) if (x.k === 1) { const A = x.P[0], B = last(x.P), m = seenL.find(q => gap(q[0], A) < 170 && gap(q[1], B) < 170); if (m) x.P = m; else { x.P = [A, B]; seenL.push(x.P); } } return out;
+  // One skier, one dot: every fix of every day in the order it was recorded, never cut. A lift is drawn as the straight cable it is,
+  // between the very points where it was got on and off. w is how long the dot takes over a step: lifts go by faster than runs.
+  function lay(S, at_) {
+    const L = []; let sum_ = 0; for (const s of S) {
+      const T = s.track, kd = i => s.hasEle ? T[i][4] : 2; for (let i = 1; i < T.length;) {
+        const k = kd(i); let j = i; while (j + 1 < T.length && kd(j + 1) === k) j++; const P = T.slice(i - 1, j + 1).map(at_), A = P[0], B = last(P), dx = B[0] - A[0], dy = B[1] - A[1], dd = dx * dx + dy * dy; let len = 0; for (let q = 1; q < P.length; q++) len += Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1]);
+        if (k === 1 && dd > .72 * len * len) { let m = 0; for (const q of P) { m = Math.max(m, clamp(((q[0] - A[0]) * dx + (q[1] - A[1]) * dy) / (dd || 1), 0, 1)); q[0] = A[0] + dx * m; q[1] = A[1] + dy * m; } }
+        const W_ = [sum_]; for (let q = 1; q < P.length; q++) W_.push(sum_ += Math.min(400, Math.hypot(P[q][0] - P[q - 1][0], P[q][1] - P[q - 1][1])) * [.35, .5, 1][k]); L.push({ k, P, W: W_, s, m: T.slice(i - 1, j + 1).map(t => t[3]) }); i = j + 1;
+      }
+      sum_ += 120;
+    }
+    return { L, all: sum_ - 120 };
   }
-  // The real tracks at one ski area, drawn run after run on the mountain itself, while the figures below count along.
+  // The dot at share q of the way: what is drawn so far, where it is, and the day and time it was there.
+  function played(R, q) {
+    const g = R.all * q, D = []; let tip = null; for (const x of R.L) { if (x.W[0] > g && D.length) break; if (last(x.W) <= g) { D.push(x); tip = { p: last(x.P), s: x.s, m: last(x.m) }; continue; } let i = 1; while (x.W[i] < g) i++; const f = (g - x.W[i - 1]) / (x.W[i] - x.W[i - 1] || 1), A = x.P[i - 1], B = x.P[i], e = [lerp(A[0], B[0], f), lerp(A[1], B[1], f)]; D.push({ ...x, P: [...x.P.slice(0, i), e] }); tip = { p: e, s: x.s, m: lerp(x.m[i - 1], x.m[i], f) }; break; }
+    return { D, tip };
+  }
+  const flats = new Map(), flat = (S, y, h) => { const id = S.map(s => s.id || s.t0).join() + h; if (!flats.has(id)) { if (flats.size > 5) flats.clear(); flats.set(id, { at: fit(S.flatMap(s => s.track), M + 60, y + 60, IN - 120, h - 120) }); } return flats.get(id); };
   function trail(c, a, p, o, r) {
-    const L = TX[lang], S = a.S.filter(s => s.resort === r.name), run = sum(S, s => s.runs.length), q = at(p, 0, 1), amt = v => a.main === 'vert' ? num(v.vert) + ' m' : x1(v.dist / 1000) + ' km', U = S.length > 14 ? S.slice(-14) : S, nm = split(c, place(r.name, L), 104, 'b', IN).length > 1, M3 = U.every(s => s.hasEle && s.track.some(t => t[4] === 2)) ? relief(U, r.name, nm) : null; // without heights there is no telling runs from lifts
-    if (!M3) { scene(c, 'snow', '#eef4f9'); tile(c, U, M, 300, IN, nm ? 1010 : 1100, p, U.length > 3 ? 8 : 12); }
-    else {
+    const L = TX[lang], S = a.S.filter(s => s.resort === r.name), run = sum(S, s => s.runs.length), amt = v => a.main === 'vert' ? num(v.vert) + ' m' : x1(v.dist / 1000) + ' km', B = [...S].sort((x, y) => x.t0 - y.t0), U = B.slice(-14), nm = split(c, place(r.name, L), 104, 'b', IN).length > 1, M3 = U.every(s => s.hasEle && s.track.some(t => t[4] === 2)) ? relief(U, r.name, nm) : null; // without heights there is no telling runs from lifts
+    const Z = M3 || flat(U, 300, nm ? 1010 : 1100); Z.lay = Z.lay || lay(U, Z.at); const { D, tip } = played(Z.lay, clamp((p - .03) / .92, 0, 1)), end = at(p, .95, 1);
+    if (!M3) scene(c, 'snow', '#eef4f9'); else {
       const G = c.createLinearGradient(0, 0, 0, H); G.addColorStop(0, '#7fb0dc'); G.addColorStop(.32, '#d3e6f5'); G.addColorStop(.7, '#eef5fb'); G.addColorStop(1, '#f7fafd'); c.fillStyle = G; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high'; c.drawImage(M3.cv, 0, 0, W, H);
       { const Q = c.createLinearGradient(0, 250, 0, 520); Q.addColorStop(0, 'rgba(150,192,227,.96)'); Q.addColorStop(1, 'rgba(180,212,236,0)'); c.fillStyle = '#7fb0dc'; const Q0 = c.createLinearGradient(0, 0, 0, 250); Q0.addColorStop(0, 'rgba(127,176,220,1)'); Q0.addColorStop(1, 'rgba(150,192,227,.96)'); c.fillStyle = Q0; c.fillRect(0, 0, W, 250); c.fillStyle = Q; c.fillRect(0, 250, W, 270); }
       const V = c.createLinearGradient(0, 1240, 0, 1520); V.addColorStop(0, 'rgba(247,250,253,0)'); V.addColorStop(1, 'rgba(247,250,253,.94)'); c.fillStyle = V; c.fillRect(0, 1240, W, H - 1240);
-      c.save(); c.lineJoin = c.lineCap = 'round'; const t0 = .12, z = U.length > 4 ? 6 : U.length > 2 ? 7 : 9, tips = [];
-      const D = rides_(U).map(R => { const A = R.map(x => ({ k: x.k, P: x.k === 1 ? [M3.at(x.P[0]), M3.at(last(x.P))] : x.P.map(M3.at) })), len = A.map(x => { let s = 0; for (let i = 1; i < x.P.length; i++) s += Math.hypot(x.P[i][0] - x.P[i - 1][0], x.P[i][1] - x.P[i - 1][1]); return s; }); let left = sum(len, v => v) * (p >= 1 ? 1 : clamp((p - t0) / (.97 - t0), 0, 1)); return A.map((x, i) => { if (left <= 0) return null; const f = Math.min(1, left / (len[i] || 1)); left -= len[i]; if (f >= 1) return x; let go = f * len[i]; const P = [x.P[0]]; for (let j = 1; j < x.P.length; j++) { const [ax, ay] = x.P[j - 1], [bx, by] = x.P[j], d = Math.hypot(bx - ax, by - ay); if (d >= go) { P.push([ax + (bx - ax) * go / (d || 1), ay + (by - ay) * go / (d || 1)]); break; } P.push(x.P[j]); go -= d; } tips.push(last(P)); return { k: x.k, P }; }).filter(Boolean); }).flat();
-      for (const x of D) if (x.k === 1) { path(c, x.P); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#24405c'; c.lineWidth = 5; c.stroke(); const [A, B] = [x.P[0], last(x.P)], n = Math.floor(Math.hypot(A[0] - B[0], A[1] - B[1]) / 46); c.fillStyle = '#24405c'; for (let i = 1; i < n; i++) { const X = A[0] + (B[0] - A[0]) * i / n, Y = A[1] + (B[1] - A[1]) * i / n; c.fillRect(X - 2.5, Y - 7, 5, 20); } }
-      for (const w of [z * 1.9, z]) { c.strokeStyle = w === z ? C.hot : '#fff'; c.lineWidth = w; for (const x of D) if (x.k === 2) { path(c, x.P); c.stroke(); } }
-      if (p < 1) for (const t of tips) dot(c, ...t, 13, C.gold, C.ink, 5); c.restore();
       // highest and lowest point skied
       const E = U.flatMap(s => s.track.filter(t => t[4] === 2 && t[2] != null)); if (E.length && p > .02) { const hi = maxBy(E, t => t[2]), lo = maxBy(E, t => -t[2]); for (const [t, up] of [[hi, 1], [lo, 0]]) { const [x, y] = M3.at(t), s = `${num(t[2])} m`, w = wide(c, s, 38, 'b') + 40, X = clamp(x - w / 2, M, W - M - w), Y = up ? y - 104 : y + 40; c.globalAlpha = cam; path(c, [[x, y], [x, up ? Y + 60 : Y]]); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(); dot(c, x, y, 9, C.snow, C.ink, 4); rr(c, X, Y, w, 62, 31, C.ink); T(c, s, X + 20, Y + 45, 38, 'b', C.snow); c.globalAlpha = 1; } }
       const lg = [[C.hot, L.down, 10], ['#24405c', L.up, 5]]; let x = M; for (const [k, s, w] of lg) { c.fillStyle = k; c.fillRect(x, 300 - w / 2, 46, w); x += 62 + T(c, s, x + 62, 313, 38, 'm', C.ink) + 44; }
     }
-    head(c, L.res1, C.ink); name(c, place(r.name, L), M, 1570, 104, C.ink, IN); T(c, [a.days > 1 ? L.nd(Math.max(1, Math.round(r.days * q))) : dt(a.dates[0]), run && L.nr(Math.max(1, Math.round(run * q))), a.days > 1 && amt({ vert: r.vert * q, dist: r.dist * q })].filter(Boolean).join('　'), M, 1664, 54, 'm', C.ink, { max: IN }); foot(c, a, o, C.ink);
+    // days gone by step back while the next one is drawn, and all come forward at the end
+    c.save(); c.lineJoin = c.lineCap = 'round'; const z = U.length > 4 ? 6 : U.length > 2 ? 7 : 9, now_ = tip && tip.s, old = x => x.s !== now_ ? lerp(.38, 1, end) : 1;
+    for (const x of D) if (x.k !== 2) { path(c, x.P); c.globalAlpha = old(x) * (x.k ? 1 : .6); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = x.k ? 7 : 5; c.stroke(); c.strokeStyle = x.k ? '#24405c' : '#4f7391'; c.lineWidth = x.k ? 4 : 3; c.stroke(); }
+    for (const w of [z * 1.9, z]) { c.strokeStyle = w === z ? C.hot : '#fff'; c.lineWidth = w; for (const x of D) if (x.k === 2) { c.globalAlpha = old(x); path(c, x.P); c.stroke(); } }
+    c.globalAlpha = 1; if (p < 1 && tip) { c.globalAlpha = 1 - end; dot(c, ...tip.p, 17, C.gold, C.ink, 6); const s = `${dt(tip.s.date)}　${hm(tip.m)}`, w = wide(c, s, 44, 'b'); rr(c, W - M - w - 48, 268, w + 48, 70, 35, C.gold); T(c, s, W - M - 24, 319, 44, 'b', C.ink, { al: 'right' }); } c.restore();
+    // the figures are those of the moment
+    const sofar = p >= 1 || !tip ? null : B.filter(s => s.t0 <= tip.s.t0), F = s => s !== now_ ? 1 : clamp(sum(D.filter(x => x.s === s && x.k === 2), x => last(x.W) - x.W[0]) / (sum(Z.lay.L.filter(x => x.s === s && x.k === 2), x => last(x.W) - x.W[0]) || 1), 0, 1), sum_ = f => sofar ? sum(sofar, s => f(s) * F(s)) : sum(B, f), days = sofar ? new Set(sofar.map(s => s.date)).size : r.days;
+    head(c, L.res1, C.ink); name(c, place(r.name, L), M, 1570, 104, C.ink, IN); T(c, [a.days > 1 ? L.nd(days) : dt(a.dates[0]), run && L.nr(sofar ? sum(sofar, s => s !== now_ ? s.runs.length : s.runs.filter(q => q.m <= tip.m).length) : run), a.days > 1 && amt(sofar ? { vert: sum_(s => s.vert), dist: sum_(s => s.dist) } : r)].filter(Boolean).join('　'), M, 1664, 54, 'm', C.ink, { max: IN }); foot(c, a, o, C.ink);
   }
   const tracks = (c, a, p, o) => trail(c, a, p, o, a.resorts[0]);
   function places(c, a, p, o) {
@@ -475,12 +485,14 @@
     const order = one && ele ? ['cover', 'bestday', 'map', 'places', 'distance', 'vertical', 'speed', 'persona', 'pass'] : ele ? Object.keys(CARDS) : ['cover', 'map', 'rack', 'distance', 'calendar', 'places', 'tracks', 'speed', 'compare', 'persona', 'pass'];
     return order.filter(k => ok[k] !== false);
   };
-  function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); now = p; cam = at(p, 0, .6); CARDS[id](c, a, p, o); c.restore(); }
+  // How long a card takes to come in, in ms: most the same, the tracks as long as there is to ski.
+  const lasts = (id, a) => id === 'tracks' || id === 'places' && a.resorts.length === 1 ? clamp(2500 + 220 * sum(a.S.filter(s => s.resort === a.resorts[0].name), s => s.runs.length), 4500, 12000) : 2800;
+  function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); { const u = Math.min(1, p * lasts(id, a) / 2800); now = u; cam = at(u, 0, .6); } CARDS[id](c, a, p, o); c.restore(); }
   // Load exactly the glyphs the deck uses, so no card is exported with a fallback face.
   async function fonts(a, o) {
     const pics = loadArt();
     const k = document.createElement('canvas'); k.width = k.height = 1; const c = k.getContext('2d'); rec = {}; for (const id of deck(a)) draw(c, id, a, 1, o); const r = rec; rec = null;
-    await Promise.race([Promise.allSettled(Object.entries(r).map(([f, s]) => document.fonts.load(f.replace('SZ', 40), [...new Set(s + '0123456789.,:')].join('')))), new Promise(z => setTimeout(z, 6000))]); await pics;
+    await Promise.race([Promise.allSettled(Object.entries(r).map(([f, s]) => document.fonts.load(f.replace('SZ', 40), [...new Set(s + '0123456789.,:/')].join('')))), new Promise(z => setTimeout(z, 6000))]); await pics;
   }
-  root.Cards = { TX, W, H, deck, draw, fonts, label, num, short, hm, x1 };
+  root.Cards = { TX, W, H, deck, draw, lasts, fonts, label, num, short, hm, x1 };
 })(globalThis);
