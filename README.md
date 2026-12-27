@@ -149,6 +149,7 @@ App 不會自動更新。要更新的話，再下載一次 APK，直接安裝蓋
 - `index.html`、`app.js`：畫面、匯入、匯出，介面文字在 `UI`
 - `engine.js`：解析 GPX、判斷每一趟和纜車、統計、讀寫 ZIP
 - `art.js`：卡片用的 3D 雪景、雪具和人物圖，由 `tools/art` 產生
+- `terrain.js`：日本 510 座雪場周邊的真實地形，路線卡用，由 `tools/art/terrain.py` 產生
 - `cards.js`：畫 1080×1920 的卡片，卡片文字在 `TX`
 - `resorts.js`、`japan.js`：雪場名稱與範圍、都道府縣輪廓
 - `android/`：App 原始碼，`dist/`：做好的 APK

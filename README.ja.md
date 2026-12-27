@@ -149,6 +149,7 @@ Android 10以降です。バージョンは「設定」→「デバイス情報�
 - `index.html`、`app.js`：画面、取り込み、書き出し。画面の文言は `UI`
 - `engine.js`：GPXの解析、滑走とリフトの判定、集計、ZIPの読み書き
 - `art.js`：カードに使う3Dの雪景色、ギア、人物の画像。`tools/art` で生成
+- `terrain.js`：日本のスキー場510か所の実際の地形。ルートのカードに使用。`tools/art/terrain.py` で生成
 - `cards.js`：1080×1920のカードの描画。カードの文言は `TX`
 - `resorts.js`、`japan.js`：スキー場の名前と範囲、都道府県の輪郭
 - `android/`：アプリのソース、`dist/`：ビルド済みのAPK

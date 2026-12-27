@@ -286,7 +286,7 @@ public class AppTest {
     a.onActivityResult(MainActivity.PICK, Activity.RESULT_OK, both); waiting(2); assertEquals("the app was closed while the picker was open", 2, pull().size());
   }
   @Test public void smallCalls() throws Exception {
-    start(main()); assertEquals("1.2.1", a.bridge.version()); a.bridge.toast("雪"); shadowOf(Looper.getMainLooper()).idle(); assertEquals("雪", ShadowToast.getTextOfLatestToast());
+    start(main()); assertEquals("1.2.2", a.bridge.version()); a.bridge.toast("雪"); shadowOf(Looper.getMainLooper()).idle(); assertEquals("雪", ShadowToast.getTextOfLatestToast());
     assertFalse(a.bridge.yukiyama()); String y = "jp.co.kdl.yukiyama"; ComponentName m = new ComponentName(y, y + ".Main"); ShadowPackageManager pm = shadowOf(a.getPackageManager()); pm.addActivityIfNotPresent(m); IntentFilter f = new IntentFilter(Intent.ACTION_MAIN); f.addCategory(Intent.CATEGORY_LAUNCHER); pm.addIntentFilterForActivity(m, f);
     assertTrue(a.bridge.yukiyama()); shadowOf(Looper.getMainLooper()).idle(); assertEquals(m, shadowOf(a).getNextStartedActivity().getComponent());
     String x = new String(java.nio.file.Files.readAllBytes(Paths.get("android/AndroidManifest.xml"))); assertTrue("Android 11 hides the app without this", x.contains("<queries><package android:name=\"" + y + "\"/></queries>"));

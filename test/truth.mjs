@@ -93,6 +93,7 @@ export const cases = {
   'magic carpet 12-18 m': [s => { const d = new Day(s); for (let i = 0; i < 12; i++) lap(d, 130, d.rnd(12, 18), { v: .8, run: { vmax: d.rnd(3.5, 5), amp: .5, wave: 30 } }); return d; }],
   'bumps of 10-25 m': [s => { const d = laps(new Day(s), 2); for (let i = 0; i < 4; i++) bumps(d); return d; }],
   'gondola down': [s => { const d = laps(new Day(s), 4); return d.stay(60).go(2600, 560, 5, S).stay(60).run(0, [[1200, .25]], { to: [d.x, d.y - 1000] }).go(900, 300, 2.4, S).stay(500).go(2600, -560, 5, N).stay(120); }],
+  'chairlift down': [s => { const d = laps(new Day(s), 4); return d.stay(60).go(1850, 330, 2.5, S).stay(1100).go(1850, -330, 2.4, N).stay(400); }],
   'gondola over a valley': [s => { const d = laps(new Day(s), 3); d.stay(90); for (const [l, r] of [[1500, 260], [900, -160], [1400, 220], [600, -60], [900, 180]]) d.go(l, r, 6, S); return laps(d.stay(60), 2); }],
   'hike up, ski down': [s => { const d = laps(new Day(s), 3); for (let i = 0; i < 2; i++) { const x = d.x, y = d.y; d.stay(60).go(450, 110, .8, S, .3).stay(200).run(0, [[500, .22]], { to: [x, y] }); } return d; }],
   'drive home, no stop': [s => laps(new Day(s), 4).drive(9000)],

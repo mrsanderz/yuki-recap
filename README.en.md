@@ -149,6 +149,7 @@ Plain static files: no backend and no build step. The Android app is the same pa
 - `index.html`, `app.js`: the page, import and export. Interface text is in `UI`
 - `engine.js`: reads GPX, tells runs from lifts, works out the statistics, reads and writes ZIP
 - `art.js`: the 3D snow scenes, gear and riders on the cards, made by `tools/art`
+- `terrain.js`: real terrain around 510 ski areas in Japan, for the tracks card, made by `tools/art/terrain.py`
 - `cards.js`: draws the 1080×1920 cards. Card text is in `TX`
 - `resorts.js`, `japan.js`: ski area names and extents, prefecture outlines
 - `android/`: app source, `dist/`: the built APK

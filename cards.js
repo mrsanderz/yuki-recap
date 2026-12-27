@@ -119,13 +119,16 @@
   function name(c, s, x, y, z, col, max, k = 'b') { const L = split(c, s, z, k, max); z = Math.min(z, ...L.map(t => z * max / wide(c, t, z, k))); L.forEach((t, i) => T(c, t, x, y - (L.length - 1 - i) * z * 1.18, z, k, col)); return L.length > 1 ? z * 1.18 : 0; }
   const bg = (c, col) => { c.fillStyle = col; c.fillRect(0, 0, W, H); };
   // Pictures from art.js, decoded by fonts(). A card drawn before that shows plain colour where a picture goes.
-  const IMG = {}; let art = null;
+  const IMG = {}; let art = null, HILLS = null;
   let cam = 1; // how far the camera has settled while a card comes in
   const scene = (c, k, col, veil) => { const z = /japan|aerial|jacket/.test(k) ? 1 : 1 + .16 * (1 - cam); bg(c, col); if (IMG[k]) c.drawImage(IMG[k], W / 2 * (1 - z), 1050 * (1 - z), W * z, H * z); if (veil) bg(c, veil); };
   const pic = (c, k, x, y, w, h) => { const i = IMG[k]; if (i) c.drawImage(i, x, y, w, h || w * i.height / i.width); return i ? h || w * i.height / i.width : 0; };
   const loadArt = () => art || (art = (async () => {
     for (let i = 0; !root.ART && i < 600; i++) await new Promise(r => setTimeout(r, 50));
     await Promise.all(Object.entries(root.ART || {}).map(([k, u]) => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; r(); }; i.onerror = r; i.src = 'data:image/webp;base64,' + u; })));
+    const G = root.TERRAIN; if (G) await new Promise(r => { // heights come as grey squares in one picture
+      const i = new Image(); i.onerror = r; i.onload = () => { try { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, i.width, i.height).data, px = new Uint8Array(d.length / 4); for (let k = 0; k < px.length; k++) px[k] = d[k * 4]; HILLS = { n: G.n, cols: G.cols, w: i.width, px, list: G.areas.split('\n').map((l, i) => { const [name, la, lo, side, a, b] = l.split('|'); return { i, name, la: +la, lo: +lo, side: +side, lo_: +a, hi_: +b }; }) }; } catch { } r(); }; i.src = G.img;
+    });
     if (!root.ART) art = null;
   })());
   // Loose snow thrown up at (x, y) over a width s, away from the direction of travel. The same flakes every time.
@@ -243,11 +246,80 @@
     c.save(); const g = Math.min(w, h) * .08, st = Math.ceil(sum(S, s => s.track.length) / 5000), A = S.map(s => s.track.filter((t, i, T) => i % st === 0 || i === T.length - 1)), pr = fit(A.reduce((a, t) => a.concat(t), []), x + g, y + g, w - 2 * g, h - 2 * g); c.lineJoin = c.lineCap = 'round';
     for (const k of [0, 1, 2]) { c.strokeStyle = ['rgba(47,109,154,.55)', '#ffffff', C.hot][k]; c.lineWidth = [lw * .45, lw * 1.7, lw][k]; if (!k) c.setLineDash([lw * 1.6, lw * 1.4]); else c.setLineDash([]); c.beginPath(); A.forEach((T, j) => { const n = T.length * q, ele = S[j].hasEle; for (let i = 1; i < T.length && i <= n; i++) if (ele ? (T[i][4] === 2) === !!k : k) { c.moveTo(...pr(T[i - 1])); c.lineTo(...pr(T[i])); } }); c.stroke(); } c.setLineDash([]); if (q < 1) for (const T of A) dot(c, ...pr(T[Math.min(T.length - 1, Math.floor(T.length * q))]), lw * 1.5, C.gold, C.ink, lw * .5); c.restore();
   }
-  // The real tracks at one ski area, drawn from first fix to last with a dot at the tip, while the figures below count along.
+  // ---- the mountain under the tracks: real heights for Japan (terrain.js), elsewhere a surface through the heights on the tracks themselves
+  function ground(S, name) {
+    const P = S.flatMap(s => s.track), la = P.reduce((a, t) => a + t[1], 0) / P.length, lo = P.reduce((a, t) => a + t[0], 0) / P.length, kx = 111320 * Math.cos(la * Math.PI / 180), ky = 110570; let best = null;
+    if (HILLS) for (const h of HILLS.list) { const dx = (lo - h.lo) * kx, dy = (la - h.la) * ky, d = Math.hypot(dx, dy) * (h.name === name ? .2 : 1); if (Math.abs(dx) < h.side / 2 && Math.abs(dy) < h.side / 2 && (!best || d < best.d)) best = { h, d }; }
+    if (best) {
+      const { h } = best, n = HILLS.n, o = h.i, in_ = P.filter(t => Math.abs(t[0] - h.lo) * kx < h.side * .49 && Math.abs(t[1] - h.la) * ky < h.side * .49).length;
+      if (in_ > .97 * P.length) { const H = new Float32Array(n * n), A = HILLS.px, w = HILLS.w, ox = o % HILLS.cols * n, oy = Math.floor(o / HILLS.cols) * n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) H[y * n + x] = h.lo_ + A[(oy + y) * w + ox + x] / 255 * (h.hi_ - h.lo_); return { H: soft(H, n), n, side: h.side, la: h.la, lo: h.lo, kx, ky }; }
+    }
+    const E = P.filter(t => t[2] != null); if (E.length < 20) return null;
+    const x0 = Math.min(...P.map(t => t[0])), x1 = Math.max(...P.map(t => t[0])), y0 = Math.min(...P.map(t => t[1])), y1 = Math.max(...P.map(t => t[1])), side = Math.max(1200, 1.7 * Math.max((x1 - x0) * kx, (y1 - y0) * ky)), n = 48, g = { n, side, la: (y0 + y1) / 2, lo: (x0 + x1) / 2, kx, ky }, H = new Float32Array(n * n), st = Math.ceil(E.length / 500), Q = E.filter((t, i) => i % st === 0).map(t => [((t[0] - g.lo) * kx / side + .5) * n, (.5 - (t[1] - g.la) * ky / side) * n, t[2]]);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0; for (const q of Q) { const d = (q[0] - x - .5) ** 2 + (q[1] - y - .5) ** 2, w = 1 / (d * d + 1.5); a += w * q[2]; b += w; } H[y * n + x] = a / b; }
+    g.H = soft(soft(H, n), n); return g;
+  }
+  const soft = (H, n) => { const R = new Float32Array(n * n), K = [1, 2, 1]; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const u = x + i, v = y + j; if (u < 0 || v < 0 || u >= n || v >= n) continue; const w = K[i + 1] * K[j + 1]; a += w * H[v * n + u]; b += w; } R[y * n + x] = a / b; } return R; };
+  // four times finer through cubic B-splines, so that no facets show in the light
+  const fine = g => {
+    const n = g.n, m = n * 4, B = t => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6], K = [], A = new Float32Array(n * m), R = new Float32Array(m * m), at_ = i => clamp(i, 0, n - 1);
+    for (let i = 0; i < m; i++) { const u = (i + .5) / 4 - .5, f = Math.floor(u); K.push([f, B(u - f)]); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < m; x++) { const [f, b] = K[x]; let v = 0; for (let q = 0; q < 4; q++) v += b[q] * g.H[y * n + at_(f - 1 + q)]; A[y * m + x] = v; }
+    for (let y = 0; y < m; y++) { const [f, b] = K[y]; for (let x = 0; x < m; x++) { let v = 0; for (let q = 0; q < 4; q++) v += b[q] * A[at_(f - 1 + q) * m + x]; R[y * m + x] = v; } } return { ...g, H: R, n: m };
+  };
+  const hillAt = (g, X, Y) => { const n = g.n, u = clamp((X / g.side + .5) * n - .5, 0, n - 1.001), v = clamp((.5 - Y / g.side) * n - .5, 0, n - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * n + i, H = g.H; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + n] * (1 - a) + H[k + n + 1] * a) * b; };
+  // Seen from the foot of the runs, 38 degrees down. Painted once per area at half size, column by column from near to far, then kept.
+  const kept = new Map();
+  function relief(S, name, low) {
+    const id = name + low + S.map(s => s.id || s.t0).join() + !!HILLS; if (kept.has(id)) return kept.get(id); const g0 = ground(S, name); if (!g0) return null; const g = fine(g0);
+    let ux = 0, uy = 0; for (const s of S) for (let i = 1; i < s.track.length; i++) { const a = s.track[i - 1], b = s.track[i]; if (b[4] === 2 && a[2] != null && b[2] != null) { const d = a[2] - b[2]; ux += (a[0] - b[0]) * g.kx * d; uy += (a[1] - b[1]) * g.ky * d; } }
+    const m = Math.hypot(ux, uy); if (m) { ux /= m; uy /= m; } else { ux = 0; uy = 1; }
+    const tilt = 38 * Math.PI / 180, sn = Math.sin(tilt), cs = Math.cos(tilt) * 1.25, flat = (X, Y) => [X * uy - Y * ux, (X * ux + Y * uy) * sn + hillAt(g, X, Y) * cs], xy = t => [(t[0] - g.lo) * g.kx, (t[1] - g.la) * g.ky];
+    const F = S.flatMap(s => s.track.filter(t => t[4]).map(t => flat(...xy(t)))), a0 = Math.min(...F.map(f => f[0])), a1 = Math.max(...F.map(f => f[0])), b0 = Math.min(...F.map(f => f[1])), b1 = Math.max(...F.map(f => f[1])), k = Math.min(860 / Math.max(500, a1 - a0), (low ? 760 : 840) / Math.max(400, b1 - b0)), cx = (a0 + a1) / 2, cy = (b0 + b1) / 2, MY = low ? 870 : 915;
+    const to = (X, Y) => { const f = flat(X, Y); return [540 + (f[0] - cx) * k, MY - (f[1] - cy) * k]; };
+    // paint
+    const w = 540, h = 960, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), im = c.createImageData(w, h), D = im.data, half = g.side / 2, step = 1.6 / k / sn, reach = g.side * .72;
+    const near = new Uint8Array(160 * 160), cell = (X, Y) => { const i = Math.floor((X / g.side + .5) * 160), j = Math.floor((Y / g.side + .5) * 160); return i < 0 || j < 0 || i > 159 || j > 159 ? -1 : j * 160 + i; }; const cw = g.side / 160, pad = Math.max(1, Math.ceil(26 / cw));
+    for (const s of S) for (let q = 1; q < s.track.length; q++) if (s.track[q][4] === 2) { const A = xy(s.track[q - 1]), B = xy(s.track[q]), N = Math.max(1, Math.ceil(Math.hypot(A[0] - B[0], A[1] - B[1]) / cw)); if (N * cw > 400) continue; for (let e = 0; e <= N; e++) for (let i = -pad; i <= pad; i++) for (let j = -pad; j <= pad; j++) { const z = cell(A[0] + (B[0] - A[0]) * e / N + i * cw, A[1] + (B[1] - A[1]) * e / N + j * cw); if (z >= 0) near[z] = 1; } }
+    const e = Math.max(12, g.side / g.n); for (let px = 0; px < w; px++) {
+      const f = cx + (px * 2 - 540) / k; let top = h; for (let d = -reach; d < reach; d += step) {
+        const X = f * uy + d * ux, Y = -f * ux + d * uy; if (Math.abs(X) > half || Math.abs(Y) > half) continue; const z = hillAt(g, X, Y), y = Math.floor((MY - (d * sn + z * cs - cy) * k) / 2); if (y >= top) continue; if (y < 0) break;
+        const gx = (hillAt(g, X + e, Y) - z) / e, gy = (hillAt(g, X, Y + e) - z) / e, l = 1 / Math.sqrt(1 + gx * gx + gy * gy), sx = -uy * .72 + ux * .35, sy = ux * .72 + uy * .35, sh = clamp((-(gx * sx + gy * sy) * 1.5 + .62) * l * 1.12, 0, 1), edge = clamp(Math.min(half - Math.abs(X), half - Math.abs(Y)) / (g.side * .12), 0, 1);
+        for (let v = Math.min(top, h) - 1; v >= y; v--) { const o = (v * w + px) * 4; D[o] = 112 + 143 * sh; D[o + 1] = 150 + 104 * sh; D[o + 2] = 196 + 59 * sh; D[o + 3] = 255 * edge; } top = y;
+      }
+    }
+    c.putImageData(im, 0, 0);
+    // trees, back to front, never on what was skied
+    let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, Tn = [], gap = 15 / k; for (let d = reach; d > -reach; d -= gap) for (let f = cx - 560 / k; f < cx + 560 / k; f += gap) {
+      const F_ = f + (rnd() - .5) * gap, D_ = d + (rnd() - .5) * gap, X = F_ * uy + D_ * ux, Y = -F_ * ux + D_ * uy, keep = rnd(), size = .75 + rnd() * .5; if (Math.abs(X) > half * .93 || Math.abs(Y) > half * .93) continue; const z = cell(X, Y); if (z < 0 || near[z]) continue;
+      const wood = Math.sin(X / 310 + 1.3 * Math.sin(Y / 270)) + Math.sin(Y / 230 + 1.7 * Math.sin(X / 410)); if (wood < -.55 + keep * .9) continue; Tn.push([...to(X, Y), size]);
+    }
+    for (const [x, y, q] of Tn) { const X = x / 2, Y = y / 2, W_ = 2.6 * q, h_ = 8 * q; if (Y < 0 || Y > h) continue; c.fillStyle = 'rgba(60,92,128,.28)'; c.beginPath(); c.ellipse(X + 2.5, Y, 3.4 * q, 1.2 * q, 0, 0, 7); c.fill(); c.fillStyle = '#35566b'; c.beginPath(); c.moveTo(X, Y - h_); c.lineTo(X + W_, Y); c.lineTo(X - W_, Y); c.fill(); c.fillStyle = 'rgba(240,247,252,.85)'; c.beginPath(); c.moveTo(X, Y - h_); c.lineTo(X - W_ * .15, Y - h_ * .1); c.lineTo(X - W_, Y); c.fill(); }
+    const R = { cv, at: t => to(...xy(t)) }; if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(id, R); return R;
+  }
+  // The day's lines as whole rides: skiing stays a curve, a lift becomes the straight cable it is, and gaps in the recording are not bridged.
+  function rides_(S) {
+    const out = [], gap = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110570); for (const s of S) { const T = s.track, L = []; for (let i = 1; i < T.length;) { const k = T[i][4]; let j = i; while (j + 1 < T.length && T[j + 1][4] === k) j++; if (k) { let P = [T[i - 1]]; for (let q = i; q <= j; q++) { if (T[q][3] - T[q - 1][3] > 2.5 && k === 2) { if (P.length > 1) L.push({ k, P }); P = []; } P.push(T[q]); } if (P.length > 1) L.push({ k, P }); } i = j + 1; } out.push(L.filter(({ k, P }) => { const len = P.reduce((a, t, i) => i ? a + gap(P[i - 1], t) : 0, 0), up = gap(P[0], last(P)); return k === 2 ? len > 60 : up > 120 && up > .85 * len && (P[0][2] == null || last(P)[2] - P[0][2] > 20); })); }
+    const seenL = []; for (const L of out) for (const x of L) if (x.k === 1) { const A = x.P[0], B = last(x.P), m = seenL.find(q => gap(q[0], A) < 170 && gap(q[1], B) < 170); if (m) x.P = m; else { x.P = [A, B]; seenL.push(x.P); } } return out;
+  }
+  // The real tracks at one ski area, drawn run after run on the mountain itself, while the figures below count along.
   function trail(c, a, p, o, r) {
-    const L = TX[lang], S = a.S.filter(s => s.resort === r.name), run = sum(S, s => s.runs.length), q = at(p, 0, 1), amt = v => a.main === 'vert' ? num(v.vert) + ' m' : x1(v.dist / 1000) + ' km';
-    scene(c, 'snow', '#eef4f9'); head(c, L.res1, C.ink); const nm = split(c, place(r.name, L), 104, 'b', IN).length > 1; tile(c, S.length > 14 ? S.slice(-14) : S, M, 300, IN, nm ? 1010 : 1100, p, S.length > 3 ? 8 : 12);
-    name(c, place(r.name, L), M, 1570, 104, C.ink, IN); T(c, [a.days > 1 ? L.nd(Math.max(1, Math.round(r.days * q))) : dt(a.dates[0]), run && L.nr(Math.max(1, Math.round(run * q))), a.days > 1 && amt({ vert: r.vert * q, dist: r.dist * q })].filter(Boolean).join('　'), M, 1664, 54, 'm', C.ink, { max: IN }); foot(c, a, o, C.ink);
+    const L = TX[lang], S = a.S.filter(s => s.resort === r.name), run = sum(S, s => s.runs.length), q = at(p, 0, 1), amt = v => a.main === 'vert' ? num(v.vert) + ' m' : x1(v.dist / 1000) + ' km', U = S.length > 14 ? S.slice(-14) : S, nm = split(c, place(r.name, L), 104, 'b', IN).length > 1, M3 = U.every(s => s.hasEle && s.track.some(t => t[4] === 2)) ? relief(U, r.name, nm) : null; // without heights there is no telling runs from lifts
+    if (!M3) { scene(c, 'snow', '#eef4f9'); tile(c, U, M, 300, IN, nm ? 1010 : 1100, p, U.length > 3 ? 8 : 12); }
+    else {
+      const G = c.createLinearGradient(0, 0, 0, H); G.addColorStop(0, '#7fb0dc'); G.addColorStop(.32, '#d3e6f5'); G.addColorStop(.7, '#eef5fb'); G.addColorStop(1, '#f7fafd'); c.fillStyle = G; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high'; c.drawImage(M3.cv, 0, 0, W, H);
+      { const Q = c.createLinearGradient(0, 250, 0, 520); Q.addColorStop(0, 'rgba(150,192,227,.96)'); Q.addColorStop(1, 'rgba(180,212,236,0)'); c.fillStyle = '#7fb0dc'; const Q0 = c.createLinearGradient(0, 0, 0, 250); Q0.addColorStop(0, 'rgba(127,176,220,1)'); Q0.addColorStop(1, 'rgba(150,192,227,.96)'); c.fillStyle = Q0; c.fillRect(0, 0, W, 250); c.fillStyle = Q; c.fillRect(0, 250, W, 270); }
+      const V = c.createLinearGradient(0, 1240, 0, 1520); V.addColorStop(0, 'rgba(247,250,253,0)'); V.addColorStop(1, 'rgba(247,250,253,.94)'); c.fillStyle = V; c.fillRect(0, 1240, W, H - 1240);
+      c.save(); c.lineJoin = c.lineCap = 'round'; const t0 = .12, z = U.length > 4 ? 6 : U.length > 2 ? 7 : 9, tips = [];
+      const D = rides_(U).map(R => { const A = R.map(x => ({ k: x.k, P: x.k === 1 ? [M3.at(x.P[0]), M3.at(last(x.P))] : x.P.map(M3.at) })), len = A.map(x => { let s = 0; for (let i = 1; i < x.P.length; i++) s += Math.hypot(x.P[i][0] - x.P[i - 1][0], x.P[i][1] - x.P[i - 1][1]); return s; }); let left = sum(len, v => v) * (p >= 1 ? 1 : clamp((p - t0) / (.97 - t0), 0, 1)); return A.map((x, i) => { if (left <= 0) return null; const f = Math.min(1, left / (len[i] || 1)); left -= len[i]; if (f >= 1) return x; let go = f * len[i]; const P = [x.P[0]]; for (let j = 1; j < x.P.length; j++) { const [ax, ay] = x.P[j - 1], [bx, by] = x.P[j], d = Math.hypot(bx - ax, by - ay); if (d >= go) { P.push([ax + (bx - ax) * go / (d || 1), ay + (by - ay) * go / (d || 1)]); break; } P.push(x.P[j]); go -= d; } tips.push(last(P)); return { k: x.k, P }; }).filter(Boolean); }).flat();
+      for (const x of D) if (x.k === 1) { path(c, x.P); c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#24405c'; c.lineWidth = 5; c.stroke(); const [A, B] = [x.P[0], last(x.P)], n = Math.floor(Math.hypot(A[0] - B[0], A[1] - B[1]) / 46); c.fillStyle = '#24405c'; for (let i = 1; i < n; i++) { const X = A[0] + (B[0] - A[0]) * i / n, Y = A[1] + (B[1] - A[1]) * i / n; c.fillRect(X - 2.5, Y - 7, 5, 20); } }
+      for (const w of [z * 1.9, z]) { c.strokeStyle = w === z ? C.hot : '#fff'; c.lineWidth = w; for (const x of D) if (x.k === 2) { path(c, x.P); c.stroke(); } }
+      if (p < 1) for (const t of tips) dot(c, ...t, 13, C.gold, C.ink, 5); c.restore();
+      // highest and lowest point skied
+      const E = U.flatMap(s => s.track.filter(t => t[4] === 2 && t[2] != null)); if (E.length && p > .02) { const hi = maxBy(E, t => t[2]), lo = maxBy(E, t => -t[2]); for (const [t, up] of [[hi, 1], [lo, 0]]) { const [x, y] = M3.at(t), s = `${num(t[2])} m`, w = wide(c, s, 38, 'b') + 40, X = clamp(x - w / 2, M, W - M - w), Y = up ? y - 104 : y + 40; c.globalAlpha = cam; path(c, [[x, y], [x, up ? Y + 60 : Y]]); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(); dot(c, x, y, 9, C.snow, C.ink, 4); rr(c, X, Y, w, 62, 31, C.ink); T(c, s, X + 20, Y + 45, 38, 'b', C.snow); c.globalAlpha = 1; } }
+      const lg = [[C.hot, L.down, 10], ['#24405c', L.up, 5]]; let x = M; for (const [k, s, w] of lg) { c.fillStyle = k; c.fillRect(x, 300 - w / 2, 46, w); x += 62 + T(c, s, x + 62, 313, 38, 'm', C.ink) + 44; }
+    }
+    head(c, L.res1, C.ink); name(c, place(r.name, L), M, 1570, 104, C.ink, IN); T(c, [a.days > 1 ? L.nd(Math.max(1, Math.round(r.days * q))) : dt(a.dates[0]), run && L.nr(Math.max(1, Math.round(run * q))), a.days > 1 && amt({ vert: r.vert * q, dist: r.dist * q })].filter(Boolean).join('　'), M, 1664, 54, 'm', C.ink, { max: IN }); foot(c, a, o, C.ink);
   }
   const tracks = (c, a, p, o) => trail(c, a, p, o, a.resorts[0]);
   function places(c, a, p, o) {

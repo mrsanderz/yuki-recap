@@ -83,7 +83,7 @@
 
   // ---- one ski day. raw holds 4 ints per fix: lat x 1e6, lon x 1e6, unix seconds, height x 10 (NONE when missing).
   // Bump VERSION whenever the numbers change, so stored days are worked out again.
-  const VERSION = 3, NONE = -2147483648;
+  const VERSION = 4, NONE = -2147483648;
   const far = (P, i, j) => { const x = P.X[j] - P.X[i], y = P.Y[j] - P.Y[i]; return Math.sqrt(x * x + y * y); }, pace = (P, i, j) => far(P, i, j) / (P.T[j] - P.T[i]);
   // distance from fix q to where steady straight motion from i to j would have put it
   const stray = (P, i, j, q) => { const f = (P.T[q] - P.T[i]) / (P.T[j] - P.T[i]), x = P.X[i] + f * (P.X[j] - P.X[i]) - P.X[q], y = P.Y[i] + f * (P.Y[j] - P.Y[i]) - P.Y[q]; return Math.sqrt(x * x + y * y); };
@@ -164,6 +164,16 @@
       const L = far(P, i, j); if (L < 900 || L > 2000 || stray(P, i, j, (i + j) >> 1) > 18) continue;
       let q = i + 1; while (q < j && T[q] - T[q - 1] <= 30 && stray(P, i, j, q) <= 18) q++;
       if (q === j) for (; q >= i && !(q < j && cable[q]); q--) cable[q] = 1;
+    }
+    // A chairlift ridden down: six minutes and 800 m along one line at a walking pace, without a turn. The line is judged by place, not by
+    // time, because a chair slows and stops; a skier this slow swings from side to side.
+    const off = (i, j, q) => { const x = P.X[j] - P.X[i], y = P.Y[j] - P.Y[i]; return Math.abs((P.X[q] - P.X[i]) * y - (P.Y[q] - P.Y[i]) * x) / (Math.hypot(x, y) || 1); };
+    for (let i = 0, j = 0; i < n; i++) {
+      while (j < n - 1 && T[j] < T[i] + 360) j++; if (T[j] < T[i] + 360) break;
+      const L = far(P, i, j); if (cable[i] || L < 800 || L > 1500 || ele[i] - ele[j] < 40 || D[j] - D[i] > 1.06 * L || off(i, j, (i + j) >> 1) > 12) continue;
+      let q = i + 1; while (q < j && off(i, j, q) <= 12 && V[q] < 5) q++; if (q < j) continue;
+      let a = i, b = j; while (a && V[a - 1] > .5 && V[a - 1] < 5 && off(i, j, a - 1) < 20 && ele[a - 1] > ele[a] - 2) a--; while (b < n - 1 && V[b + 1] > .5 && V[b + 1] < 5 && off(i, j, b + 1) < 20) b++;
+      cable.fill(1, a, b + 1); i = b;
     }
     return { car, cable };
   }

@@ -13,7 +13,7 @@ The four riders are illustrations reworked from photos published under [CC BY 2.
 
 ## Landscapes and gear
 
-Rendered for this project in Blender; the scripts are in `tools/art`. Mt. Fuji, the Hakuba range and the relief of Japan use elevation data from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), which combines public sources listed in its [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+Rendered for this project in Blender; the scripts are in `tools/art`. Mt. Fuji, the Hakuba range, the relief of Japan and the mountains under your tracks (`terrain.js`) use elevation data from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/), which combines public sources listed in its [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
 ## Data and fonts
 
