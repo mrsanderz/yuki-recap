@@ -522,5 +522,44 @@
       return session(buf.slice(0, o), '', la0, lo0);
     });
   }
-  root.Engine = { VERSION, parseGPX, sessionsFrom, reanalyze, exportBackup, importBackup, periods, aggregate, seasonOf, seaOf, ongoing, prefOf, ymd, unzip, inflate, zip, sample, tzOffset, hav };
+
+  // ---- films. MediaRecorder writes them in pieces while it runs, and the length at the front is that of the first piece (about 3 s) or missing.
+  // Phone galleries believe it and stop there. film() gives back the parts of a plain file with the right length; the pictures themselves are not touched.
+  // Anything it does not know is returned as it came.
+  function film(u8, ms) { try { return (u8[0] === 0x1a ? webm(u8, ms) : mp4(u8)) || [u8]; } catch { return [u8]; } }
+  function mp4(u8) {
+    const D = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), tag = i => String.fromCharCode(u8[i], u8[i + 1], u8[i + 2], u8[i + 3]);
+    const kids = (a, b) => { const L = []; while (a + 8 <= b) { let n = D.getUint32(a), h = 8; if (n === 1) { n = D.getUint32(a + 8) * 2 ** 32 + D.getUint32(a + 12); h = 16; } if (!n) n = b - a; if (n < h || a + n > b) break; L.push({ t: tag(a + 4), a, p: a + h, e: a + n }); a += n; } return L; };
+    const sub = (x, ...path) => path.reduce((y, t) => y && kids(y.p, y.e).find(k => k.t === t), x), raw = x => u8.slice(x.a, x.e), top = kids(0, u8.length), moov = top.find(x => x.t === 'moov'), moofs = top.filter(x => x.t === 'moof');
+    if (!moov || !moofs.length) return null; const traks = kids(moov.p, moov.e).filter(x => x.t === 'trak'); if (traks.length !== 1) return null;
+    const trak = traks[0], mvhd = sub(moov, 'mvhd'), tkhd = sub(trak, 'tkhd'), mdhd = sub(trak, 'mdia', 'mdhd'), hdlr = sub(trak, 'mdia', 'hdlr'), minf = sub(trak, 'mdia', 'minf'), stsd = sub(minf, 'stbl', 'stsd'), trex = sub(moov, 'mvex', 'trex'), T = trex ? [8, 12, 16, 20].map(i => D.getUint32(trex.p + i)) : [1, 0, 0, 0];
+    if (D.getUint32(sub(minf, 'stbl', 'stsz').p + 8)) return null; // pictures outside the pieces: not a file of this kind
+    const S = [], C = []; let next = 0, signed = 0; // samples [start, size, not a key picture, offset], runs of them [from, to, count]
+    for (const m of moofs) for (const f of kids(m.p, m.e).filter(x => x.t === 'traf')) {
+      const h = sub(f, 'tfhd'), F = D.getUint32(h.p) & 0xffffff; let q = h.p + 8, at = m.a, dd = T[1], ds = T[2], df = T[3]; if (F & 1) { at = D.getUint32(q) * 2 ** 32 + D.getUint32(q + 4); q += 8; } if (F & 2) q += 4; if (F & 8) { dd = D.getUint32(q); q += 4; } if (F & 16) { ds = D.getUint32(q); q += 4; } if (F & 32) df = D.getUint32(q);
+      const b = sub(f, 'tfdt'); if (b) next = u8[b.p] ? D.getUint32(b.p + 4) * 2 ** 32 + D.getUint32(b.p + 8) : D.getUint32(b.p + 4); let pos = at;
+      for (const r of kids(f.p, f.e).filter(x => x.t === 'trun')) {
+        const R = D.getUint32(r.p) & 0xffffff, n = D.getUint32(r.p + 4); let i = r.p + 8, first = null; if (u8[r.p]) signed = 1; if (R & 1) { pos = at + D.getInt32(i); i += 4; } if (R & 4) { first = D.getUint32(i); i += 4; } const from = pos;
+        for (let k = 0; k < n; k++) { let d = dd, z = ds, g = k || first == null ? df : first, o = 0; if (R & 256) { d = D.getUint32(i); i += 4; } if (R & 512) { z = D.getUint32(i); i += 4; } if (R & 1024) { g = D.getUint32(i); i += 4; } if (R & 2048) { o = D.getInt32(i); i += 4; } S.push([next, z, g & 65536, o]); next += d; pos += z; }
+        if (n) C.push([from, pos, n]); if (pos > u8.length) return null;
+      }
+    }
+    if (!S.length) return null; const W = L => { const b = new Uint8Array(L.length * 4), v = new DataView(b.buffer); L.forEach((x, i) => v.setUint32(i * 4, x >>> 0)); return b; };
+    const box = (t, ...P) => { const n = P.reduce((a, x) => a + x.length, 8), b = new Uint8Array(n); b.set(W([n])); for (let i = 0; i < 4; i++) b[4 + i] = t.charCodeAt(i); let i = 8; for (const x of P) { b.set(x, i); i += x.length; } return b; };
+    const runs = L => { const o = []; for (const v of L) if (o.length && o[o.length - 1] === v) o[o.length - 2]++; else o.push(1, v); return W([0, o.length / 2, ...o]); };
+    const all = next - S[0][0], scale = x => D.getUint32(x.p + (u8[x.p] ? 20 : 12)), whole = Math.round(all / scale(mdhd) * scale(mvhd)), put = (x, v, i0, i1) => { const b = raw(x), w = new DataView(b.buffer), o = x.p - x.a; if (b[o]) { w.setUint32(o + i1, 0); w.setUint32(o + i1 + 4, v); } else w.setUint32(o + i0, v); return b; };
+    const step = S.map((x, i) => (i + 1 < S.length ? S[i + 1][0] : next) - x[0]); if (step.some(d => d < 0)) return null; const keys = S.flatMap((x, i) => x[2] ? [] : [i + 1]), sc = []; C.forEach(([, , n], i) => { if (!i || C[i - 1][2] !== n) sc.push(i + 1, n, 1); });
+    const ftyp = raw(top.find(x => x.t === 'ftyp')), size = C.reduce((a, [x, y]) => a + y - x, 0), make = base => { let o = base; const ofs = C.map(([x, y]) => { const v = o; o += y - x; return v; }), ctts = S.some(x => x[3]) ? [box('ctts', (b => { b[0] = signed; return b; })(runs(S.map(x => x[3] >>> 0))))] : [];
+      return box('moov', put(mvhd, whole, 16, 24), box('trak', put(tkhd, whole, 20, 28), box('mdia', put(mdhd, all, 16, 24), raw(hdlr), box('minf', ...kids(minf.p, minf.e).filter(x => x.t !== 'stbl').map(raw), box('stbl', raw(stsd), box('stts', runs(step)), ...ctts, ...(keys.length < S.length ? [box('stss', W([0, keys.length, ...keys]))] : []), box('stsc', W([0, sc.length / 3, ...sc])), box('stsz', W([0, 0, S.length, ...S.map(x => x[1])])), box('stco', W([0, ofs.length, ...ofs]))))))); };
+    const head = ftyp.length + make(0).length + 8, m = box('mdat'); new DataView(m.buffer).setUint32(0, size + 8); return [ftyp, make(head), m, ...C.map(([x, y]) => u8.subarray(x, y))];
+  }
+  function webm(u8, ms) { // the header only lacks the length: add it to the Info block
+    let i = 0; while (i < 400 && !(u8[i] === 0x15 && u8[i + 1] === 0x49 && u8[i + 2] === 0xa9 && u8[i + 3] === 0x66)) i++; if (i >= 400 || !ms) return null;
+    const l = Math.clz32(u8[i + 4]) - 23; let n = u8[i + 4] & (255 >> l); for (let k = 1; k < l; k++) n = n * 256 + u8[i + 4 + k]; const a = i + 4 + l, e = a + n; if (e > u8.length || e - a > 400) return null;
+    let q = i; while (q > 0 && !(u8[q] === 0x18 && u8[q + 1] === 0x53 && u8[q + 2] === 0x80 && u8[q + 3] === 0x67)) q--; if (u8[q + 4] !== 1 || u8[q + 5] !== 255) return null; // a segment of known size would need more changes
+    for (let k = a; k < e - 2; k++) if (u8[k] === 0x44 && u8[k + 1] === 0x89) { if (u8[k + 2] === 0x88) { const c = u8.slice(0, e); new DataView(c.buffer).setFloat64(k + 3, ms); return [c, u8.subarray(e)]; } if (u8[k + 2] === 0x84) { const c = u8.slice(0, e); new DataView(c.buffer).setFloat32(k + 3, ms); return [c, u8.subarray(e)]; } }
+    const add = new Uint8Array(11); add.set([0x44, 0x89, 0x88]); new DataView(add.buffer).setFloat64(3, ms); const z = new Uint8Array(12); z.set([0x15, 0x49, 0xa9, 0x66, 1]); new DataView(z.buffer).setUint32(8, n + 11); return [u8.subarray(0, i), z, u8.subarray(a, e), add, u8.subarray(e)];
+  }
+
+  root.Engine = { VERSION, film, parseGPX, sessionsFrom, reanalyze, exportBackup, importBackup, periods, aggregate, seasonOf, seaOf, ongoing, prefOf, ymd, unzip, inflate, zip, sample, tzOffset, hav };
 })(globalThis);

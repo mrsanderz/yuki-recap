@@ -248,15 +248,16 @@
     const r = await save(base() + '.zip', E.zip(await Promise.all(L.map(async x => ({ name: x.name, data: new Uint8Array(await x.blob.arrayBuffer()) }))))); if (r === 'show') overlay(L.map(x => x.blob)); return r;
   });
   let halt = null;
+  // H.264 by name: a plain video/mp4 can hold VP9, which iPhones do not play
   $('vid').onclick = async () => {
-    if (halt) return halt(); const type = window.MediaRecorder && ['video/mp4;codecs=avc1.4d0028', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    if (halt) return halt(); const type = window.MediaRecorder && [...['avc1.4d0028', 'avc1.42e01f', 'avc1.640028', 'avc1'].map(x => 'video/mp4;codecs=' + x), 'video/webm;codecs=vp9', 'video/webm', 'video/mp4'].find(m => MediaRecorder.isTypeSupported(m));
     if (!type || !cv.captureStream) return stat(t().novid);
     lock(true); cancelAnimationFrame(raf); await inked; $('vid').disabled = false; $('vid').textContent = t().stop; const c = mk('canvas', { width: 720, height: 1280 }), g = c.getContext('2d'); g.scale(2 / 3, 2 / 3);
     const L = seq.map(i => deck[i]), o = opt(), st = stats, ins = L.map(id => K.lasts(id, st)), ends = ins.reduce((a, v) => [...a, (a[a.length - 1] || 0) + v + 1100], []), whole = ends[ends.length - 1], chunks = []; K.draw(g, L[0], st, 0, o); let r = null, stopped = false;
     try {
       const m = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }); m.ondataavailable = e => e.data.size && chunks.push(e.data); const end = new Promise((ok, no) => { m.onstop = ok; m.onerror = no; }); m.start(500); const s = performance.now(); halt = () => { stopped = true; };
       await new Promise(done => { const step = () => { const e = performance.now() - s, i = ends.findIndex(v => e < v); if (stopped || i < 0) return done(); K.draw(g, L[i], st, Math.min(1, (e - (ends[i - 1] || 0)) / ins[i]), o); stat(t().rec(Math.ceil((whole - e) / 1000))); requestAnimationFrame(step); }; step(); });
-      m.stop(); await end; if (!stopped) { const b = new Blob(chunks, { type: type.split(';')[0] }); r = await save(`${base()}.${type.includes('mp4') ? 'mp4' : 'webm'}`, b); if (r === 'show') overlay([b]); }
+      m.stop(); await end; if (!stopped) { const long = performance.now() - s, b = new Blob(E.film(new Uint8Array(await new Blob(chunks).arrayBuffer()), long), { type: type.split(';')[0] }); r = await save(`${base()}.${type.includes('mp4') ? 'mp4' : 'webm'}`, b); if (r === 'show') overlay([b]); }
       if (stopped) stat(''); else said(r);
     } catch { stat(t().novid); }
     halt = null; lock(false); $('vid').textContent = t().vid; drawn = ''; show(cur, playing);
