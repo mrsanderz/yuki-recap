@@ -61,7 +61,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 
 1. In yukiyama, open a ski day and export it as GPX. [Steps 6 and 7 above](#add-your-ski-days) show where to look.
 2. Save the GPX on your phone. Android asks which app to open it with: choose a file manager app and save it there. Export one file for each day you want.
-3. Open <https://OWNER.github.io/REPO/> and tap **Choose GPX files**.
+3. Open <https://mrsanderz.github.io/yuki-recap/> and tap **Choose GPX files**.
 4. Select the files you saved. You can select many at once, and a ZIP with GPX files inside works too.
 5. Your cards are made for you. Scroll down to add a name, pick which cards to include. **Ski** / **Snowboard** under the picture switches the gear and the rider.
 6. Tap **Save this card** for the one on screen, or save the whole set: the button says **Save all images** on a phone and **Save all as ZIP** on a computer (unpack the ZIP to see the pictures). You can also **Save as video**. Keep the page open while it records.
@@ -173,7 +173,7 @@ SDK=/path/to/android-sdk android/build.sh
 
 The result is `dist/yuki-recap.apk`. The first build creates the signing key `android/release.jks`, which is not in git. Keep it safe: with a different key, people who already have the app must uninstall it before they can update.
 
-To host it on GitHub Pages, go to Settings → Pages in the repository, set Source to "Deploy from a branch", choose `main` and `/ (root)`, and press Save. The address will be <https://OWNER.github.io/REPO/>.
+To host it on GitHub Pages, go to Settings → Pages in the repository, set Source to "Deploy from a branch", choose `main` and `/ (root)`, and press Save. The address will be <https://mrsanderz.github.io/yuki-recap/>.
 
 ## Data sources and licences
 

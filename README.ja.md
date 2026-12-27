@@ -61,7 +61,7 @@ Galaxyでどうしても入らないときは、「設定」を開いて「自�
 
 1. yukiyamaで滑った日を開き、GPXを書き出します。探し方は[上の手順6と7](#滑った日を追加する)と同じです。
 2. GPXをスマホに保存します。Androidではどのアプリで開くか聞かれるので、ファイル管理アプリを選んで保存します。追加したい日の数だけ書き出してください。
-3. <https://OWNER.github.io/REPO/> を開いて、**GPXファイルを選ぶ** をタップします。
+3. <https://mrsanderz.github.io/yuki-recap/> を開いて、**GPXファイルを選ぶ** をタップします。
 4. 保存したファイルを選びます。まとめていくつでも選べます。GPXの入ったZIPも使えます。
 5. カードが自動でできあがります。下にスクロールすると、名前を入れたり、載せるカードを選んだりできます。画像の下の **スキー**／**スノーボード** も切り替えられます。
 6. **この1枚を保存** で表示中のカードを保存します。全部まとめて保存するボタンは、スマホでは **画像をすべて保存**、パソコンでは **まとめてZIPで保存**（展開すると画像を見られます）です。**動画で保存** もできます。録画が終わるまで、ページを開いたままにしてください。
@@ -173,7 +173,7 @@ SDK=/path/to/android-sdk android/build.sh
 
 できたファイルは `dist/yuki-recap.apk` です。初回のビルドで署名鍵 `android/release.jks` が作られます。gitには入らないので、なくさないように保管してください。鍵が変わると、すでに入れている人はいったんアンインストールしないと更新できません。
 
-GitHub Pagesで公開するには、リポジトリの Settings → Pages で、Source を Deploy from a branch、ブランチを `main`、フォルダを `/ (root)` にして Save を押します。アドレスは <https://OWNER.github.io/REPO/> になります。
+GitHub Pagesで公開するには、リポジトリの Settings → Pages で、Source を Deploy from a branch、ブランチを `main`、フォルダを `/ (root)` にして Save を押します。アドレスは <https://mrsanderz.github.io/yuki-recap/> になります。
 
 ## データの出典とライセンス
 

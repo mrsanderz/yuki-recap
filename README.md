@@ -61,7 +61,7 @@
 
 1. 在 yukiyama 打開滑雪的那一天，匯出 GPX。找法和[上面的第 6、7 步](#加入滑雪日)一樣。
 2. 把 GPX 存到手機。Android 會問要用哪個 App 開啟，選「檔案」之類可以存檔的 App。想加幾天，就匯出幾個檔案。
-3. 打開 <https://OWNER.github.io/REPO/>，點 **選擇 GPX 檔**。
+3. 打開 <https://mrsanderz.github.io/yuki-recap/>，點 **選擇 GPX 檔**。
 4. 選剛才存的檔案。可以一次選很多個，裝著 GPX 的 ZIP 也可以。
 5. 卡片會自動做好。往下滑，可以填名字、挑選要放哪幾張。圖片下方的 **雙板**／**單板** 可以換成你滑的那一種。
 6. 點 **儲存這張** 存下目前這張，或一次存全部：手機上的按鈕是 **儲存全部圖片**，電腦上是 **全部存成 ZIP**（解壓縮後才看得到圖片）。也可以 **存成影片**，錄影時請停在那個頁面。
@@ -173,7 +173,7 @@ SDK=/path/to/android-sdk android/build.sh
 
 做好的檔案在 `dist/yuki-recap.apk`。第一次建置會產生簽章金鑰 `android/release.jks`，它不會進 git，請自己保管好：換了金鑰，已經安裝的人就要先解除安裝才能更新。
 
-放上 GitHub Pages：到 repo 的 Settings → Pages，Source 選 Deploy from a branch，分支選 `main`、資料夾選 `/ (root)`，按 Save。網址會是 <https://OWNER.github.io/REPO/>。
+放上 GitHub Pages：到 repo 的 Settings → Pages，Source 選 Deploy from a branch，分支選 `main`、資料夾選 `/ (root)`，按 Save。網址會是 <https://mrsanderz.github.io/yuki-recap/>。
 
 ## 資料來源與授權
 
