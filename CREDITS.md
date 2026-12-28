@@ -13,7 +13,7 @@ The four riders are illustrations reworked from photos published under [CC BY 2.
 | Snowboarder, cover | [Tim in half pipe](https://www.flickr.com/photos/aribakker/537969144) | Ari Bakker |
 | Snowboarder, top speed | [Snow sports](https://www.flickr.com/photos/bortescristian/6859284833) | Cristian Bortes |
 
-The pixel riders (`tools/pixel/riders.py`) are drawn from scratch, with the poses taken from the same four photos.
+The pixel riders (`tools/pixel/art`) were made with an image generator (Google Gemini) for this project and cut out by `tools/pixel/take.py`. The other pixel pictures are drawn by `tools/pixel/scenes.py`.
 
 ## Landscapes and gear
 

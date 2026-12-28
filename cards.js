@@ -122,8 +122,8 @@
   // Pictures from art.js, decoded by fonts(). A card drawn before that shows plain colour where a picture goes.
   const IMG = {}; let art = null, HILLS = null;
   let cam = 1; // how far the camera has settled while a card comes in
-  const scene = (c, k, col, veil) => { const z = /japan|aerial|jacket/.test(k) ? 1 : 1 + .16 * (1 - cam); bg(c, col); if (IMG[k]) c.drawImage(IMG[k], W / 2 * (1 - z), 1050 * (1 - z), W * z, H * z); if (veil) bg(c, veil); };
-  const pic = (c, k, x, y, w, h) => { if (px && /^(ski|board)\d$/.test(k)) return px.rider(c, k, x, y); const i = IMG[k]; if (i) c.drawImage(i, x, y, w, h || w * i.height / i.width); return i ? h || w * i.height / i.width : 0; };
+  const scene = (c, k, col, veil) => { if (px && px.scene(c, k)) return; const z = /japan|aerial|jacket/.test(k) ? 1 : 1 + .16 * (1 - cam); bg(c, col); if (IMG[k]) c.drawImage(IMG[k], W / 2 * (1 - z), 1050 * (1 - z), W * z, H * z); if (veil) bg(c, veil); };
+  const pic = (c, k, x, y, w, h) => { if (px) { const q = px.pic(c, k, x, y, w, h); if (q) return q; } const i = IMG[k]; if (i) c.drawImage(i, x, y, w, h || w * i.height / i.width); return i ? h || w * i.height / i.width : 0; };
   const loadArt = () => art || (art = (async () => {
     for (let i = 0; !root.ART && i < 600; i++) await new Promise(r => setTimeout(r, 50));
     await Promise.all(Object.entries(root.ART || {}).map(([k, u]) => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; r(); }; i.onerror = r; i.src = 'data:image/webp;base64,' + u; })));
@@ -134,13 +134,13 @@
   })());
   // Loose snow thrown up at (x, y) over a width s, away from the direction of travel. The same flakes every time.
   function spray(c, x, y, s, dir, n, q = 1) {
-    let z = 7; const r = () => (z = z * 16807 % 2147483647) / 2147483647; c.fillStyle = C.snow;
-    for (let i = 0; i < n; i++) { const u = r() ** .8, a = r() * 1.1 - .12, d = s * u * q, e = .25 + r() * .6, k = 1 + r() * s * .024 * (1.2 - u); c.globalAlpha = e * (1 - u * .75); c.beginPath(); c.arc(x + dir * d * Math.cos(a), y - d * Math.sin(a) * .9 + u * u * s * .22, k, 0, 7); c.fill(); } c.globalAlpha = 1;
+    let z = 7; const r = () => (z = z * 16807 % 2147483647) / 2147483647; c.fillStyle = C.snow; const Q = [];
+    for (let i = 0; i < n; i++) { const u = r() ** .8, a = r() * 1.1 - .12, d = s * u * q, e = .25 + r() * .6, k = 1 + r() * s * .024 * (1.2 - u); if (px) { if (i % 4 === 0) Q.push([x + dir * d * Math.cos(a), y - d * Math.sin(a) * .9 + u * u * s * .22, k, e < .4 && '#c6e4fd']); continue; } c.globalAlpha = e * (1 - u * .75); c.beginPath(); c.arc(x + dir * d * Math.cos(a), y - d * Math.sin(a) * .9 + u * u * s * .22, k, 0, 7); c.fill(); } if (px) px.specks(c, Q); c.globalAlpha = 1;
   }
-  const flakes = (c, n, p, a = .8) => { let z = 11; const r = () => (z = z * 16807 % 2147483647) / 2147483647; c.fillStyle = C.snow; for (let i = 0; i < n; i++) { const k = 1.5 + r() * 4.5; c.globalAlpha = a * (.3 + r() * .7); c.beginPath(); c.arc(r() * W + (1 - p) * 40 * k, (r() * H + p * 60 * k) % H, k, 0, 7); c.fill(); } c.globalAlpha = 1; };
+  const flakes = (c, n, p, a = .8) => { let z = 11; const r = () => (z = z * 16807 % 2147483647) / 2147483647; const Q = []; c.fillStyle = C.snow; for (let i = 0; i < n; i++) { const k = 1.5 + r() * 4.5, e = .3 + r() * .7; if (px) { Q.push([r() * W + (1 - p) * 40 * k, (r() * H + p * 60 * k) % H, k * .8]); continue; } c.globalAlpha = a * e; c.beginPath(); c.arc(r() * W + (1 - p) * 40 * k, (r() * H + p * 60 * k) % H, k, 0, 7); c.fill(); } if (px) px.specks(c, Q); c.globalAlpha = 1; };
   const panel = (c, x, y, w, h) => { c.save(); c.shadowColor = 'rgba(16,38,59,.28)'; c.shadowBlur = 40; c.shadowOffsetY = 14; rr(c, x, y, w, h, 36, 'rgba(250,252,254,.93)'); c.restore(); };
   const rr = (c, x, y, w, h, r, col) => { c.beginPath(); c.roundRect(x, y, w, h, r); if (col) { c.fillStyle = col; c.fill(); } };
-  const dot = (c, x, y, r, col, ring, lw) => { c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fillStyle = col; c.fill(); if (ring && r > 1) { c.strokeStyle = ring; c.lineWidth = lw; c.stroke(); } };
+  const dot = (c, x, y, r, col, ring, lw) => { if (px && r < 24) return px.dot(c, x, y, r, col, ring); c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 7); c.fillStyle = col; c.fill(); if (ring && r > 1) { c.strokeStyle = ring; c.lineWidth = lw; c.stroke(); } };
   const base = (P, y) => [[P[0][0], y], ...P, [last(P)[0], y]]; // a profile standing on the line y
   const path = (c, P, close) => { c.beginPath(); P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); if (close) c.closePath(); };
   const head = (c, s, col, sub, sc) => { const d = (1 - cam) * 70, g = c.globalAlpha; c.globalAlpha = g * cam; T(c, s, M, 236 - d, 76, 'b', col, { max: IN }); if (sub) T(c, sub, M, 312 - d, 42, 'm', sc || col, { max: IN }); c.globalAlpha = g; };
@@ -170,7 +170,7 @@
     const L = TX[lang], q = at(p, 0, .85), w = 1 - q; scene(c, 'day', '#5f9ccb'); c.save();
     if (o.ride === 'board') { // in the air over the slope, its shadow on the snow below
       c.fillStyle = 'rgba(28,62,100,.26)'; c.filter = 'none'; c.beginPath(); c.ellipse(560 - 900 * w, 1640, 250 - 60 * q, 34, -.06, 0, 7); c.fill(); spray(c, 520 - 500 * w, 1655, 230, -1, 420, q); c.save(); c.translate(590 - 1000 * w, 1225 + 420 * w - 700 * w * q); c.rotate(-.7 * w); pic(c, 'board1', -340, -375, 680); c.restore();
-    } else { c.translate(-1000 * w, -330 * w); c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); c.ellipse(620, 1642, 330, 26, .04, 0, 7); c.fill(); pic(c, 'ski1', 170, 1070, 790); spray(c, 330, 1650, 330, -1, 900, q); spray(c, 560, 1660, 150, -1, 240, q); }
+    } else { c.translate(-1000 * w, -330 * w); c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); if (px) c.ellipse(690, 1636, 250, 32, .2, 0, 7); else c.ellipse(620, 1642, 330, 26, .04, 0, 7); c.fill(); pic(c, 'ski1', 170, 1070, 790); if (px) { spray(c, 560, 1600, 330, -1, 900, q); spray(c, 720, 1650, 170, -1, 240, q); } else spray(c, 330, 1650, 330, -1, 900, q), spray(c, 560, 1660, 150, -1, 240, q); }
     c.restore(); flakes(c, 70, p, .7);
     const pw = pill(c, a, W - M, 180, L), full = o.name ? L.named(o.name, title(a, L)) : title(a, L), one = wide(c, full, 76, 'b') * .8 <= IN - (pw && pw + 30), y = one ? 640 : 670;
     if (one) T(c, full, M, 236, 76, 'b', C.snow, { max: IN - (pw && pw + 30) }); else { T(c, o.name, M, 218, 64, 'b', C.snow, { max: IN - (pw && pw + 30) }); T(c, title(a, L), M, 300, 64, 'b', C.snow, { max: IN }); }
@@ -179,7 +179,7 @@
   }
 
   function calendar(c, a, p, o) {
-    const L = TX[lang]; scene(c, 'snow', '#eef4f9', 'rgba(255,255,255,.35)');
+    const L = TX[lang]; if (px) bg(c, '#ffffff'); else scene(c, 'snow', '#eef4f9', 'rgba(255,255,255,.35)');
     if (a.key === 'all' && a.seasons.length > 1) {
       head(c, L.seaH, C.ink); const R = a.seasons.slice(-18), n = R.length, mx = Math.max(...R.map(r => r[1])), h = Math.min(250, 1190 / n), z = Math.min(84, h * .62), lw = wide(c, '88/88', z, 'n') + 30;
       R.forEach(([y, d], i) => { const yy = 330 + i * h, b = h * .74, w = Math.max(10, (IN - lw - 130) * d / mx * at(p, i * .05, i * .05 + .5)); T(c, label('s' + y), M, yy + b / 2 + z * .41, z, 'n', C.ink); rr(c, M + lw, yy, w, b, [0, 12, 12, 0], d === mx ? C.hot : C.sea); T(c, d, M + lw + w + 18, yy + b / 2 + z * .41, z, 'n', C.ink); });
@@ -189,14 +189,14 @@
     head(c, L.calH, C.ink); const val = {}; for (const d of a.byDay) val[d.date] = d[a.main]; const mx = a.best[a.main], ms = [...new Set(a.dates.map(d => d.slice(0, 7)))].slice(-12), n = ms.length, leg = a.days > 4;
     const G = ms.map(m => { const f = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1, 1)).getUTCDay(), d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate(); return { m, f, d, w: Math.ceil((f + d) / 7) }; }), wk = sum(G, g => g.w), gap = n > 6 ? 12 : 22, one = n === 1;
     const month = (m, x, y, z, col) => { if (lang === 'en') return T(c, L.mon[m - 1].toUpperCase(), x, y, z, 'n', col); const w = T(c, m, x, y, z, 'n', col); return T(c, '月', x + w + z * .08, y, z * .46, 'b', col); };
-    const top = one ? 660 : 300, x0 = one ? M : M + 200, cw = (W - M - x0 + 10) / 7, ch = Math.min(one ? cw : 112, ((leg ? 1470 : 1530) - top - gap * (n - 1)) / wk), z = one ? 300 : Math.min(118, ch * 2.2, lang === 'en' ? 16500 / Math.max(...ms.map(m => wide(c, L.mon[+m.slice(5) - 1].toUpperCase(), 100, 'n'))) : 200); let y = top, k = 0;
+    const S9 = v => px ? Math.floor(v / 9) * 9 : v, top = S9(one ? 660 : 300), x0 = S9(one ? M : M + 200), cw = S9((W - M - x0 + 10) / 7), ch = S9(Math.min(one ? cw : 112, ((leg ? 1470 : 1530) - top - gap * (n - 1)) / wk)), z = one ? 300 : Math.min(118, ch * 2.2, ...(px && lang === 'en' ? ms.map(m => px.size(L.mon[+m.slice(5) - 1].toUpperCase(), 118, 190)) : []), lang === 'en' ? 16500 / Math.max(...ms.map(m => wide(c, L.mon[+m.slice(5) - 1].toUpperCase(), 100, 'n'))) : 200); let y = top, k = 0;
     G.forEach(({ m, f, d: N, w }) => {
       month(+m.slice(5), M - (one ? 6 : 0), one ? 590 : y + z * .87, z, one ? C.rust : C.ink);
       for (let d = 1; d <= N; d++) {
-        const j = f + d - 1, tx = x0 + (j % 7) * cw, ty = y + Math.floor(j / 7) * ch, tw = cw - 10, th = ch - (ch > 60 ? 10 : ch > 36 ? 7 : 4), v = val[m + '-' + String(d).padStart(2, '0')], r = Math.min(16, th * .28); rr(c, tx, ty, tw, th, r, 'rgba(120,158,194,.20)'); if (v == null) continue;
+        const j = f + d - 1, tx = x0 + (j % 7) * cw, ty = y + Math.floor(j / 7) * ch, tw = cw - (px ? 9 : 10), th = ch - (px ? 9 : ch > 60 ? 10 : ch > 36 ? 7 : 4), v = val[m + '-' + String(d).padStart(2, '0')], r = px ? 0 : Math.min(16, th * .28); rr(c, tx, ty, tw, th, r, px ? '#c6e4fd' : 'rgba(120,158,194,.20)'); if (v == null) continue;
         const q = at(p, k / a.days * .6, k / a.days * .6 + .4), u = v / mx, g = 1 - q; k++; if (q <= 0) continue; rr(c, tx + tw * g / 2, ty + th * g / 2, tw * q, th * q, r * q, u > .99 ? C.hot : u > .75 ? C.deep : u > .5 ? C.sea : u > .28 ? '#5f98c4' : '#94bddc'); const dz = Math.min(44, th * .74); if (q > .6 && dz >= 29) T(c, d, tx + tw / 2, ty + th / 2 + dz * .36, dz, 'b', u > .5 && u <= .99 ? C.snow : C.ink, { al: 'center' });
       }
-      y += w * ch + gap;
+      y += w * ch + (px ? Math.max(9, S9(gap)) : gap);
     });
     if (leg) { const w = T(c, a.main === 'vert' ? L.most : L.mostD, W - M, 1524, 32, 'm', C.ink, { al: 'right' }), x = W - M - w - 200; ['#94bddc', '#5f98c4', C.sea, C.deep, C.hot].forEach((q, i) => rr(c, x + i * 38, 1498, 30, 30, 8, q)); T(c, a.main === 'vert' ? L.less : L.lessD, x - 14, 1524, 32, 'm', C.ink, { al: 'right' }); }
     const bm = {}; a.dates.forEach(d => { bm[d.slice(5, 7)] = (bm[d.slice(5, 7)] || 0) + 1; }); const B = Object.entries(bm).sort((x, y) => y[1] - x[1]);
@@ -212,7 +212,7 @@
       const Q = D.slice(r * per, (r + 1) * per), y1 = base0[r], room = y1 - (r ? 1090 : 440), w0 = IN - 40, ar = b ? 5.2 : 15, tall = Math.min(room, b ? 1000 : 1060), sw = tall / ar, step = Math.min(w0 / Q.length, sw * 1.25), x0 = W / 2 - step * (Q.length - 1) / 2;
       const G = c.createLinearGradient(0, y1 - 70, 0, y1 + 40); G.addColorStop(0, 'rgba(244,249,253,0)'); G.addColorStop(1, 'rgba(244,249,253,1)');
       c.save(); c.beginPath(); c.rect(0, 0, W, y1); c.clip();
-      Q.forEach((d, i) => { const j = r * per + i, e = at(p, j / n * .5, j / n * .5 + .5), h = tall * (.24 + .76 * d[a.main] / mx) * e, x = x0 + i * step, hot = j === best, k = hot ? 1 : [0, 2, 3, 4, 5, 6, 7][(j * 5 + (j / 7 | 0)) % 7], im = IMG[(b ? 'bd' : 'sk') + k]; c.save(); c.translate(x, y1); c.rotate(((j * 37 % 11) - 5) * .0035); c.shadowColor = 'rgba(16,38,59,.35)'; c.shadowBlur = 14; c.shadowOffsetX = 9; if (im) c.drawImage(im, -sw / 2, -h, sw, tall); else { c.fillStyle = hot ? C.hot : C.sea; c.fillRect(-sw / 2, -h, sw, tall); } c.restore(); });
+      Q.forEach((d, i) => { const j = r * per + i, e = at(p, j / n * .5, j / n * .5 + .5), h = tall * (.24 + .76 * d[a.main] / mx) * e, x = x0 + i * step, hot = j === best, k = hot ? 1 : [0, 2, 3, 4, 5, 6, 7][(j * 5 + (j / 7 | 0)) % 7], im = IMG[(b ? 'bd' : 'sk') + k]; if (px) return px.gear(c, hot ? 0 : k, b, x - sw / 2, y1 - h, sw, tall); c.save(); c.translate(x, y1); c.rotate(((j * 37 % 11) - 5) * .0035); c.shadowColor = 'rgba(16,38,59,.35)'; c.shadowBlur = 14; c.shadowOffsetX = 9; if (im) c.drawImage(im, -sw / 2, -h, sw, tall); else { c.fillStyle = hot ? C.hot : C.sea; c.fillRect(-sw / 2, -h, sw, tall); } c.restore(); });
       c.restore(); if (best >= r * per && best < (r + 1) * per && p > .6) T(c, lab, clamp(x0 + (best - r * per) * step, M + lw, W - M - lw), y1 - tall - 26, 44, 'b', C.rust, { al: 'center' }); const ry = y1 - Math.min(190, tall * .2); c.save(); c.shadowColor = 'rgba(16,38,59,.4)'; c.shadowBlur = 16; c.shadowOffsetY = 10; pic(c, 'rail', 24, ry, W - 48); c.restore();
       // the snow they stand in
       c.save(); c.beginPath(); c.moveTo(-20, y1 + 6); for (let i = 0; i <= 40; i++) c.lineTo(i * 27.5 - 10, y1 - 8 - 9 * Math.sin(i * .9 + r) - 6 * Math.sin(i * 2.3)); c.lineTo(W + 20, y1 + 6); c.lineTo(W + 20, r === rows - 1 ? H : y1 + 74); c.lineTo(-20, r === rows - 1 ? H : y1 + 74); c.closePath(); const g = c.createLinearGradient(0, y1 - 20, 0, r === rows - 1 ? H : y1 + 74); g.addColorStop(0, '#ffffff'); g.addColorStop(1, r === rows - 1 ? '#d9e7f3' : 'rgba(236,244,250,0)'); c.fillStyle = g; c.fill(); c.restore();
@@ -222,12 +222,14 @@
 
   const prefName = (n, full) => { if (lang === 'en') return root.JAPAN.find(x => x[0] === n)[1]; if (lang === 'zh') n = n.replace(/[県広徳静]/g, x => ({ 県: '縣', 広: '廣', 徳: '德', 静: '靜' })[x]); return full || n === '北海道' ? n : n.slice(0, -1); };
   function map(c, a, p, o) {
-    const L = TX[lang], got = Object.keys(a.prefs).sort((x, y) => a.prefs[y].length - a.prefs[x].length), n = a.points.length - a.abroad; scene(c, 'japan', '#2d5f86'); head(c, got.length > 1 ? L.mapH(got.length) : L.map1(prefName(got[0], true)), C.snow, n > 1 && L.mapS(n), C.ice);
+    const L = TX[lang], got = Object.keys(a.prefs).sort((x, y) => a.prefs[y].length - a.prefs[x].length), n = a.points.length - a.abroad; scene(c, px ? 'sea' : 'japan', '#2d5f86'); head(c, got.length > 1 ? L.mapH(got.length) : L.map1(prefName(got[0], true)), C.snow, n > 1 && L.mapS(n), C.ice);
     // equirectangular at 37 N, Hokkaido to Kyushu; Okinawa has no ski areas and is left off
     const k = Math.cos(37 * Math.PI / 180), sc = 1.02 * (W - 80) / ((14590 - 12930) * k), X = x => 46 + (x - 12930) * k * sc, Y = y => 430 + (4560 - y) * sc; c.lineJoin = 'round';
+    const land = R => { c.beginPath(); for (const r of R) { if (r[1] < 3080) continue; for (let j = 0; j < r.length; j += 2) c[j ? 'lineTo' : 'moveTo'](X(r[j]), Y(r[j + 1])); c.closePath(); } };
+    if (px) { const J = root.JAPAN.filter(j => j[0] !== '沖縄県').flatMap(j => j[2]); land(J); c.save(); c.translate(18, 18); c.fillStyle = '#0b0f20'; c.fill(); c.translate(-18, -18); c.strokeStyle = '#8cc4fa'; c.lineWidth = 16; c.stroke(); c.fillStyle = C.snow; c.fill(); c.strokeStyle = '#c6e4fd'; c.lineWidth = 1; c.stroke(); c.restore(); } // the whole country in snow, with a hard shadow
     for (const lit of [0, 1]) for (const [pn, , R] of root.JAPAN) {
       const i = got.indexOf(pn); if ((i >= 0) !== !!lit || pn === '沖縄県') continue; const q = lit ? at(p, i / got.length * .6, i / got.length * .6 + .3) : 0;
-      c.beginPath(); for (const r of R) { if (r[1] < 3080) continue; for (let j = 0; j < r.length; j += 2) c[j ? 'lineTo' : 'moveTo'](X(r[j]), Y(r[j + 1])); c.closePath(); }
+      if (px && !lit) continue; land(R); if (px) { if (q) { c.globalAlpha = q; c.fillStyle = '#d98a24'; c.fill(); c.strokeStyle = '#8a4a12'; c.lineWidth = 1; c.stroke(); c.globalAlpha = 1; } continue; }
       if (q) { c.save(); c.globalAlpha = q; c.globalCompositeOperation = 'multiply'; c.fillStyle = '#ffa552'; c.fill(); c.restore(); c.globalAlpha = q; c.strokeStyle = '#d9621f'; c.lineWidth = 2.5; c.stroke(); c.globalAlpha = 1; } else if (!lit) { c.strokeStyle = 'rgba(47,109,154,.28)'; c.lineWidth = 1.5; c.stroke(); }
     }
     const q = at(p, .5, 1), D = a.points.filter(([lo, la]) => lo > 128 && lo < 146 && la > 30).map(([lo, la]) => [X(lo * 100), Y(la * 100)]);
@@ -284,14 +286,15 @@
         for (let v = Math.min(top, h) - 1; v >= y; v--) { const o = (v * w + px) * 4; D[o] = 112 + 143 * sh; D[o + 1] = 150 + 104 * sh; D[o + 2] = 196 + 59 * sh; D[o + 3] = 255 * edge; } top = y;
       }
     }
-    c.putImageData(im, 0, 0);
+    c.putImageData(im, 0, 0); const LT = new Float32Array(120 * 214).fill(-1); // the light alone, one value per 9 x 9 card pixels, for the pixel look
+    for (let y = 0; y < 213; y++) for (let x = 0; x < 120; x++) { let a = 0, n = 0; for (let v = 0; v < 5; v++) for (let u = 0; u < 5; u++) { const o = (Math.min(h - 1, (y * 4.5 | 0) + v) * w + Math.min(w - 1, (x * 4.5 | 0) + u)) * 4; if (D[o + 3] > 90) { a += (D[o] - 112) / 143; n++; } } if (n > 12) LT[y * 120 + x] = a / n; }
     // trees, back to front, never on what was skied
     let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, Tn = [], gap = 15 / k; for (let d = reach; d > -reach; d -= gap) for (let f = cx - 560 / k; f < cx + 560 / k; f += gap) {
       const F_ = f + (rnd() - .5) * gap, D_ = d + (rnd() - .5) * gap, X = F_ * uy + D_ * ux, Y = -F_ * ux + D_ * uy, keep = rnd(), size = .75 + rnd() * .5; if (Math.abs(X) > half * .93 || Math.abs(Y) > half * .93) continue; const z = cell(X, Y); if (z < 0 || near[z]) continue;
       const wood = Math.sin(X / 310 + 1.3 * Math.sin(Y / 270)) + Math.sin(Y / 230 + 1.7 * Math.sin(X / 410)); if (wood < -.55 + keep * .9) continue; Tn.push([...to(X, Y), size]);
     }
     for (const [x, y, q] of Tn) { const X = x / 2, Y = y / 2, W_ = 2.6 * q, h_ = 8 * q; if (Y < 0 || Y > h) continue; c.fillStyle = 'rgba(60,92,128,.28)'; c.beginPath(); c.ellipse(X + 2.5, Y, 3.4 * q, 1.2 * q, 0, 0, 7); c.fill(); c.fillStyle = '#35566b'; c.beginPath(); c.moveTo(X, Y - h_); c.lineTo(X + W_, Y); c.lineTo(X - W_, Y); c.fill(); c.fillStyle = 'rgba(240,247,252,.85)'; c.beginPath(); c.moveTo(X, Y - h_); c.lineTo(X - W_ * .15, Y - h_ * .1); c.lineTo(X - W_, Y); c.fill(); }
-    const R = { cv, at: t => to(...xy(t)) }; if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(id, R); return R;
+    const R = { cv, LT, Tn, at: t => to(...xy(t)) }; if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(id, R); return R;
   }
   // One skier, one dot: every fix of every day in the order it was recorded, never cut. A lift is drawn as the straight cable it is,
   // between the very points where it was got on and off. w is how long the dot takes over a step: lifts go by faster than runs.
@@ -316,9 +319,11 @@
     const L = TX[lang], S = a.S.filter(s => s.resort === r.name), run = sum(S, s => s.runs.length), amt = v => a.main === 'vert' ? num(v.vert) + ' m' : x1(v.dist / 1000) + ' km', B = [...S].sort((x, y) => x.t0 - y.t0), U = B.slice(-14), nm = split(c, place(r.name, L), 104, 'b', IN).length > 1, M3 = U.every(s => s.hasEle && s.track.some(t => t[4] === 2)) ? relief(U, r.name, nm) : null; // without heights there is no telling runs from lifts
     const Z = M3 || flat(U, 300, nm ? 1010 : 1100); Z.lay = Z.lay || lay(U, Z.at); const { D, tip } = played(Z.lay, clamp((p - .03) / .92, 0, 1)), end = at(p, .95, 1);
     if (!M3) scene(c, 'snow', '#eef4f9'); else {
+      if (px) px.hills(c, M3); else {
       const G = c.createLinearGradient(0, 0, 0, H); G.addColorStop(0, '#7fb0dc'); G.addColorStop(.32, '#d3e6f5'); G.addColorStop(.7, '#eef5fb'); G.addColorStop(1, '#f7fafd'); c.fillStyle = G; c.fillRect(0, 0, W, H); c.imageSmoothingQuality = 'high'; c.drawImage(M3.cv, 0, 0, W, H);
       { const Q = c.createLinearGradient(0, 250, 0, 520); Q.addColorStop(0, 'rgba(150,192,227,.96)'); Q.addColorStop(1, 'rgba(180,212,236,0)'); c.fillStyle = '#7fb0dc'; const Q0 = c.createLinearGradient(0, 0, 0, 250); Q0.addColorStop(0, 'rgba(127,176,220,1)'); Q0.addColorStop(1, 'rgba(150,192,227,.96)'); c.fillStyle = Q0; c.fillRect(0, 0, W, 250); c.fillStyle = Q; c.fillRect(0, 250, W, 270); }
       const V = c.createLinearGradient(0, 1240, 0, 1520); V.addColorStop(0, 'rgba(247,250,253,0)'); V.addColorStop(1, 'rgba(247,250,253,.94)'); c.fillStyle = V; c.fillRect(0, 1240, W, H - 1240);
+      }
       // highest and lowest point skied
       const E = U.flatMap(s => s.track.filter(t => t[4] === 2 && t[2] != null)); if (E.length && p > .02) { const hi = maxBy(E, t => t[2]), lo = maxBy(E, t => -t[2]); for (const [t, up] of [[hi, 1], [lo, 0]]) { const [x, y] = M3.at(t), s = `${num(t[2])} m`, w = wide(c, s, 38, 'b') + 40, X = clamp(x - w / 2, M, W - M - w), Y = up ? y - 104 : y + 40; c.globalAlpha = cam; path(c, [[x, y], [x, up ? Y + 60 : Y]]); c.strokeStyle = C.ink; c.lineWidth = 4; c.stroke(); dot(c, x, y, 9, C.snow, C.ink, 4); rr(c, X, Y, w, 62, 31, C.ink); T(c, s, X + 20, Y + 45, 38, 'b', C.snow); c.globalAlpha = 1; } }
       const lg = [[C.hot, L.down, 10], ['#24405c', L.up, 5]]; let x = M; for (const [k, s, w] of lg) { c.fillStyle = k; c.fillRect(x, 300 - w / 2, 46, w); x += 62 + T(c, s, x + 62, 313, 38, 'm', C.ink) + 44; }
@@ -338,14 +343,14 @@
     if (n === 1) return trail(c, a, p, o, R[0]);
     // A signpost in the trees: one arrow per ski area, the most visited on top
     scene(c, 'mist', '#a9cbe3'); const rest = A.slice(5).map(r => place(r.name, L)), top = 330, bot = rest.length ? 1590 : 1680, h = Math.min(262, (bot - top) / n), k = h / 262, y0 = top + (bot - top - h * n) * .35;
-    const post = IMG.post; c.save(); c.shadowColor = 'rgba(16,38,59,.4)'; c.shadowBlur = 24; c.shadowOffsetX = 12; if (post) for (let y = y0 + 40; y < bot + 60; y += 290) c.drawImage(post, 0, 0, post.width, Math.min(post.height, (bot + 60 - y) / 296 * post.height), 513, y, 55, Math.min(296, bot + 60 - y)); else { c.fillStyle = '#7a5a43'; c.fillRect(513, y0 + 40, 55, bot + 20 - y0); } c.restore();
+    const post = IMG.post; c.save(); c.shadowColor = 'rgba(16,38,59,.4)'; c.shadowBlur = 24; c.shadowOffsetX = 12; if (px) { c.beginPath(); c.rect(0, 0, W, bot + 45); c.clip(); for (let y = y0 + 40; y < bot + 60; y += 288) px.pic(c, 'post', 504, y, 72, 288); } else if (post) for (let y = y0 + 40; y < bot + 60; y += 290) c.drawImage(post, 0, 0, post.width, Math.min(post.height, (bot + 60 - y) / 296 * post.height), 513, y, 55, Math.min(296, bot + 60 - y)); else { c.fillStyle = '#7a5a43'; c.fillRect(513, y0 + 40, 55, bot + 20 - y0); } c.restore();
     c.fillStyle = 'rgba(247,251,254,.96)'; c.beginPath(); c.ellipse(540, bot + 66, 210, 30, 0, 0, 7); c.fill();
     R.forEach((r, i) => {
       const e = at(p, i * .1, i * .1 + .5), y = y0 + i * h, f = i % 2, w = 980, ph = w * .2135, m = [0, 1, 1, 0, 2][i], col = ['#17293c', '#c8372d', '#2b8f5c'][m]; if (e <= 0) return;
-      c.save(); c.globalAlpha = Math.min(1, e * 2); c.translate(W / 2 + (f ? -1 : 1) * (1 - e) * 260, y + ph / 2); if (!px) c.rotate((f ? 1 : -1) * .012); c.save(); if (f) c.scale(-1, 1); c.shadowColor = 'rgba(16,38,59,.42)'; c.shadowBlur = 26; c.shadowOffsetY = 14; if (!pic(c, 'plank' + m, -w / 2, -ph / 2, w)) { path(c, [[-w / 2, -80], [w * .4, -80], [w / 2, 0], [w * .4, 80], [-w / 2, 80]], true); c.fillStyle = col; c.fill(); } c.restore();
+      c.save(); c.globalAlpha = px ? 1 : Math.min(1, e * 2); c.translate(W / 2 + (f ? -1 : 1) * (1 - e) * (px ? 1080 : 260), y + ph / 2); if (!px) c.rotate((f ? 1 : -1) * .012); c.save(); if (f) c.scale(-1, 1); c.shadowColor = 'rgba(16,38,59,.42)'; c.shadowBlur = 26; c.shadowOffsetY = 14; if (!pic(c, 'plank' + m, -w / 2, -ph / 2, w)) { path(c, [[-w / 2, -80], [w * .4, -80], [w / 2, 0], [w * .4, 80], [-w / 2, 80]], true); c.fillStyle = col; c.fill(); } c.restore();
       const xl = -w / 2 + (f ? 150 : 46), xr = w / 2 - (f ? 46 : 150), d = L.nd(Math.max(1, Math.round(r.days * e))), dw = wide(c, d, 62, 'b'), room = xr - xl - dw - 34, z = 58, nm = place(r.name, L), two_ = split(c, nm, z, 'b', room).length > 1; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 5; c.shadowOffsetY = 2; name(c, nm, xl, two_ ? 60 : 44, two_ ? 50 : z, C.snow, room); T(c, d, xr, 26, 62, 'b', C.snow, { al: 'right' }); T(c, amt({ vert: r.vert * e, dist: r.dist * e }), xr, 76, 38, 'm', C.snow, { al: 'right' }); c.restore();
     });
-    head(c, L.resH(A.length), C.ink); flakes(c, 90, p, .9);
+    head(c, L.resH(A.length), C.ink); if (!px) flakes(c, 90, p, .9);
     if (rest.length) { // the others by name, in up to two lines
       const y = 1680, O = ['']; let i = 0; for (; i < rest.length; i++) { const s = (last(O) ? L.sep : '') + rest[i], left = rest.length - i - 1, tail = left && O.length === 2 ? wide(c, `${L.sep}+${left}`, 40, 'm') : 0; if (wide(c, last(O) + s, 40, 'm') + tail <= IN) O[O.length - 1] += s; else if (O.length < 2) O.push(rest[i]); else break; }
       if (i < rest.length) O[1] += `${L.sep}+${rest.length - i}`; O.forEach((s, j) => T(c, s, M, y + 20 + j * 54, 40, 'm', C.ink, { max: IN }));
@@ -382,8 +387,8 @@
       if (p > .7) { c.globalAlpha = at(p, .7, 1); const s = L.left(num(3776 - a.vert)), sw = wide(c, s, 44, 'b') + 48, [ex] = P[end - 1], r = ex + 60 + sw < W - 40; const px = r ? dx + 50 : dx - 50 - sw; rr(c, px, dy - 38, sw, 76, 38, C.ink); T(c, s, px + 24, dy + 16, 44, 'b', C.snow); c.globalAlpha = 1; } return foot(c, a, o, C.ink);
     }
     // a tally under the mountain: one small Fuji per 3,776 m
-    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .05), tag = N <= 15 ? 58 : 0, box = tag ? 330 : ten ? 200 : 250, ar = IMG.mini ? IMG.mini.height / IMG.mini.width : .3, fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * ar + 14 + tag) <= box + tag ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
-    const per = Math.max(5, Math.ceil(N / lines)), gw = IN / per, gh = gw * ar, step = gh + 14 + tag, R = Math.ceil(N / per), y0 = (tag ? 1756 - R * step : 1495 + Math.max(0, (box - step * R) / 2)); rr(c, M - 34, y0 - 34, IN + 68, step * R - 14 + 34 + (ten ? 76 : tag ? 26 : 34), 36, 'rgba(18,50,78,.72)');
+    const ten = f > 300, F = ten ? f / 10 : f, N = Math.ceil(F - .05), tag = N <= 15 ? 58 : 0, box = tag ? 330 : ten ? 200 : 250, ar = px ? .4 : IMG.mini ? IMG.mini.height / IMG.mini.width : .3, fits = r => { const w = IN / Math.max(5, Math.ceil(N / r)); return r * (w * ar + 14 + tag) <= box + tag ? w : 0; }; let lines = 1; for (let r = 2; r < 12; r++) if (fits(r) > fits(lines)) lines = r;
+    const per = Math.max(5, Math.ceil(N / lines)), gw = IN / per, gh = gw * ar, step = gh + 14 + tag, R = Math.ceil(N / per), y0 = (tag ? 1756 - R * step : 1495 + Math.max(0, (box - step * R) / 2)); rr(c, M - 34, y0 - 34, IN + 68, step * R - 14 + 34 + (ten ? 76 : tag ? 26 : 34), 36, px ? C.deep : 'rgba(18,50,78,.72)');
     // they pop out of the mountain one after another: 1, 2, 3 ...
     for (let i = 0; i < N; i++) {
       const s0 = i / N * .8, u = clamp((p - s0) / Math.max(.2, .9 / N), 0, 1); if (p < 1 && u <= 0) continue; const e = p >= 1 ? 1 : ease(u), big = p >= 1 ? 1 : 1 + .7 * Math.sin(Math.PI * u), x = M + (i % per) * gw, y = y0 + Math.floor(i / per) * step, part = Math.min(1, F - i), w = gw * .94, cx = x + w / 2, cy = y + gh / 2;
@@ -398,8 +403,8 @@
     const up = figure(c, a.top.toFixed(1), (a.top * q).toFixed(1), 626, 390, C.snow, 'km/h', 64); T(c, when(a, s.date), M, 730 - up, 56, 'b', C.snow, { max: IN });
     c.save(); c.translate(-1150 * (1 - q), -420 * (1 - q)); // it comes in from the upper left
     c.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = -60 + i * 97 % 620, y = 1000 + i * 61 % 640, l = 90 + i * 53 % 260; c.strokeStyle = `rgba(255,255,255,${.25 + i % 4 * .12})`; c.lineWidth = 2 + i % 3 * 2; path(c, [[x - l, y - l * .34], [x, y]]); c.stroke(); }
-    c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); c.ellipse(590, 1676, 400, 32, .05, 0, 7); c.fill();
-    if (b) { spray(c, 430, 1690, 620, -1, 1300, q); pic(c, 'board2', 330, 890, 520); spray(c, 470, 1690, 330, -1, 1100, q); spray(c, 520, 1700, 210, 1, 360, q); } else { spray(c, 330, 1650, 520, -1, 1300, q); pic(c, 'ski2', 130, 1010, 900); spray(c, 330, 1672, 300, -1, 800, q); spray(c, 640, 1690, 170, -1, 320, q); }
+    c.fillStyle = 'rgba(28,62,100,.24)'; c.beginPath(); if (px) c.ellipse(b ? 460 : 570, 1672, b ? 260 : 340, 28, b ? .25 : .13, 0, 7); else c.ellipse(590, 1676, 400, 32, .05, 0, 7); c.fill();
+    if (px) { spray(c, b ? 330 : 300, b ? 1600 : 1610, 520, -1, 1000, q); pic(c, b ? 'board2' : 'ski2', b ? 330 : 130, b ? 890 : 1010); spray(c, 430, 1670, 330, -1, 900, q); spray(c, b ? 560 : 640, 1690, 170, -1, 320, q); if (b) spray(c, 830, 1600, 130, -1, 200, q); } else if (b) { spray(c, 430, 1690, 620, -1, 1300, q); pic(c, 'board2', 330, 890, 520); spray(c, 470, 1690, 330, -1, 1100, q); spray(c, 520, 1700, 210, 1, 360, q); } else { spray(c, 330, 1650, 520, -1, 1300, q); pic(c, 'ski2', 130, 1010, 900); spray(c, 330, 1672, 300, -1, 800, q); spray(c, 640, 1690, 170, -1, 320, q); }
     c.restore(); foot(c, a, o, C.ink);
   }
 
@@ -424,11 +429,11 @@
     // a clock face: each half hour of the day sits where the hour hand would point, evening runs in red outside the morning ones
     const L = TX[lang], D = a.bins, pk = D.indexOf(Math.max(...D)); scene(c, 'night', '#0c1c33'); head(c, L.clH, C.snow, L.clS, C.ice);
     const slot = Array.from({ length: 24 }, () => [0, 0]); D.forEach((v, i) => { slot[i % 24][i >= 34 || i < 10 ? 1 : 0] += v; }); const mx = Math.max(...slot.map(s => s[0] + s[1])), night = slot.some(s => s[1]), x = W / 2, y = night ? 910 : 940, r0 = 200, r1 = 424, an = h => (h / 12 - .25) * 2 * Math.PI;
-    dot(c, x, y, r1 + 104, 'rgba(8,20,38,.62)'); dot(c, x, y, r1 + 14, 'rgba(42,74,112,.55)'); for (let i = 0; i < 24; i++) { c.save(); c.translate(x, y); c.rotate(i / 24 * 2 * Math.PI); c.fillStyle = i % 2 ? '#5b7da3' : '#9dbbd9'; c.fillRect(-2, -r1 - 4, 4, i % 2 ? 14 : 26); c.restore(); }
+    dot(c, x, y, r1 + 104, px ? '#0b0f20' : 'rgba(8,20,38,.62)'); dot(c, x, y, r1 + 14, px ? '#243250' : 'rgba(42,74,112,.55)'); for (let i = 0; i < 24; i++) { c.save(); c.translate(x, y); c.rotate(i / 24 * 2 * Math.PI); c.fillStyle = i % 2 ? '#5b7da3' : '#9dbbd9'; c.fillRect(-2, -r1 - 4, 4, i % 2 ? 14 : 26); c.restore(); }
     slot.forEach((s, i) => { let r = r0; const near = Math.abs((i - pk % 24 + 36) % 24 - 12), q = at(p, .1 + near * .02, .7 + near * .02); s.forEach((v, j) => { if (!v) return; const e = r + (r1 - r0) * v / mx * q, g = .012; c.fillStyle = i === pk % 24 && (pk >= 34 || pk < 10 ? 1 : 0) === j ? C.gold : j ? C.hot : C.ice; c.beginPath(); c.arc(x, y, r, an(i / 2) + g, an(i / 2 + .5) - g); c.arc(x, y, e, an(i / 2 + .5) - g, an(i / 2) + g, true); c.fill(); r = e; }); });
     dot(c, x, y, r0 - 12, '#0c1c33'); for (let h = 1; h <= 12; h++) T(c, h, x + Math.cos(an(h)) * (r1 + 60), y + Math.sin(an(h)) * (r1 + 60) + 17, 46, 'b', C.snow, { al: 'center' });
     T(c, L.peak, x, y - 50, 38, 'm', C.snow, { al: 'center', max: 300 }); T(c, hm(pk * 30), x, y + 74, 124, 'n', C.gold, { al: 'center' });
-        { const g = c.createLinearGradient(0, 1380, 0, H); g.addColorStop(0, 'rgba(8,20,38,0)'); g.addColorStop(.35, 'rgba(8,20,38,.72)'); g.addColorStop(1, 'rgba(8,20,38,.86)'); c.fillStyle = g; c.fillRect(0, 1380, W, H - 1380); }
+        if (px) { c.fillStyle = '#0b0f20'; c.fillRect(0, 1540, W, H - 1540); } else { const g = c.createLinearGradient(0, 1380, 0, H); g.addColorStop(0, 'rgba(8,20,38,0)'); g.addColorStop(.35, 'rgba(8,20,38,.72)'); g.addColorStop(1, 'rgba(8,20,38,.86)'); c.fillStyle = g; c.fillRect(0, 1380, W, H - 1380); }
     if (night) { dot(c, M + 14, 1494, 14, C.hot); T(c, L.clN, M + 44, 1506, 36, 'm', C.snow); }
     row(c, 1610, [[L.first, hm(a.firstRun), ''], spent(a, L)], C.snow); foot(c, a, o, C.snow);
   }
@@ -445,14 +450,14 @@
   function persona(c, a, p, o) {
     const L = TX[lang], [n, why] = L.type[a.type], q = at(p, .1, .85), [sc, sy, tint, amt] = LENS[a.type], one = a.days === 1; scene(c, 'snow', '#eef4f9'); head(c, L.tyH, C.ink); const nz = Math.min(190, 190 * IN / wide(c, n, 190, 'b')), ny = 268 + nz * .9; c.globalAlpha = at(p, .35, .7); T(c, n, M - 4, ny + 90 * (1 - at(p, .35, .8)), nz, 'b', C.ink, px && { max: IN + 8 }); c.globalAlpha = at(p, .6, .95); T(c, why(a), M, ny + 46 + nz * .3, 50, 'm', C.ink, { max: IN });
     // goggles lying on the snow, a slope mirrored in the lens
-    c.globalAlpha = 1; c.save(); c.translate(W / 2, 1070 + 1300 * (1 - q)); c.rotate(-.06 + .8 * (1 - q));
+    c.globalAlpha = 1; if (px) px.goggles(c, a.type, sc, 620 + 1300 * (1 - q)); else { c.save(); c.translate(W / 2, 1070 + 1300 * (1 - q)); c.rotate(-.06 + .8 * (1 - q));
     const g = k => { const f = new Path2D(), w = 455 * k, h = 285 * k; f.moveTo(-w * .75, -h); f.bezierCurveTo(-w * .3, -h * 1.12, w * .3, -h * 1.12, w * .75, -h); f.bezierCurveTo(w * 1.05, -h * .95, w * 1.05, h * .1, w * .86, h * .62); f.bezierCurveTo(w * .7, h * 1.08, w * .3, h * 1.02, w * .17, h * .62); f.bezierCurveTo(w * .08, h * .4, -w * .08, h * .4, -w * .17, h * .62); f.bezierCurveTo(-w * .3, h * 1.02, -w * .7, h * 1.08, -w * .86, h * .62); f.bezierCurveTo(-w * 1.05, h * .1, -w * 1.05, -h * .95, -w * .75, -h); f.closePath(); return f; };
     c.save(); c.shadowColor = 'rgba(28,62,100,.55)'; c.shadowBlur = 60; c.shadowOffsetX = 26; c.shadowOffsetY = 46; c.fillStyle = C.ink; c.fill(g(.99)); c.restore();
     c.save(); c.clip(g(.96)); const im = IMG[sc]; c.fillStyle = '#6fa6cf'; c.fillRect(-520, -340, 1040, 680); if (im) c.drawImage(im, 0, sy * im.height / H, im.width, 640 * im.height / H, -500, -300, 1000, 593);
     c.globalCompositeOperation = 'color'; c.globalAlpha = amt; c.fillStyle = tint; c.fillRect(-520, -340, 1040, 680); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .8; c.fillRect(-520, -340, 1040, 680); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     const G = c.createRadialGradient(-120, -120, 80, 0, 0, 560); G.addColorStop(0, 'rgba(255,255,255,.22)'); G.addColorStop(.55, 'rgba(255,255,255,0)'); G.addColorStop(1, 'rgba(6,16,30,.62)'); c.fillStyle = G; c.fillRect(-520, -340, 1040, 680);
     const S = c.createLinearGradient(-420, -300, -60, 120); S.addColorStop(0, 'rgba(255,255,255,.55)'); S.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = S; path(c, [[-330, -340], [-150, -340], [-420, 300], [-560, 300]], true); c.fill(); path(c, [[-110, -340], [-66, -340], [-330, 300], [-374, 300]], true); c.fill(); c.restore();
-    pic(c, 'goggles', -540, -450, 1080); c.restore(); flakes(c, 60, p, .9);
+    pic(c, 'goggles', -540, -450, 1080); c.restore(); } flakes(c, 60, p, .9);
     const time = spent(a, L), high = a.maxE > 0 && [L.high, num(a.maxE), 'm'];
     row(c, 1560, !a.longest ? [time, [L.top, a.top.toFixed(1), 'km/h']] : one ? [time, a.type === 'chill' ? high : [L.avg, avg(a), 'km/h']] : [[L.longest, x1(a.longest.d / 1000), 'km'], high], C.ink, 140); foot(c, a, o, C.ink);
   }
@@ -462,32 +467,32 @@
     const B = [], day = d => Date.parse(d + 'T00:00:00Z') / 864e5; let t0, t1, tick;
     if (a.days === 1) { const Q = a.S.reduce((o, s) => o.concat(s.track), []), R = a.S.reduce((o, s) => o.concat(s.runs), []); t0 = Math.min(...Q.map(t => t[3])); t1 = Math.max(...Q.map(t => t[3]), t0 + 1); R.forEach(r => B.push([r.m, r.z / 60])); tick = (t1 - t0) / 90; }
     else { const f = a.dates[0], l = last(a.dates), e = Date.UTC(+l.slice(0, 4), +l.slice(5, 7), 1) / 864e5; t0 = day(f.slice(0, 7) + '-01'); t1 = Math.max(e, t0 + 121); a.dates.forEach(d => B.push([day(d), 1])); tick = Math.max(1, (t1 - t0) / 130); }
-    const X = t => x + (t - t0) / (t1 - t0) * w, on = B.map(([t, d]) => [X(t), Math.max(4, d / (t1 - t0) * w * .82)]); c.fillStyle = C.ink; for (let t = t0, i = 0; t < t1 - tick / 2; t += tick, i++) { const u = X(t); if (!on.some(([v, d]) => u > v - 5 && u < v + d + 2)) c.fillRect(u, y, i % 7 ? 2 : 4, h * .72); } c.fillStyle = C.hot; on.forEach(([v, d]) => { d = Math.min(d, x + w - v); if (d < 44) return c.fillRect(v, y, d, h); for (let u = 0, i = 0; u < d; i++) { const b = [16, 7, 12, 22, 5][i % 5]; c.fillRect(v + u, y, Math.min(b, d - u), h); u += b + [6, 9, 5][i % 3]; } });
+    const X = t => x + (t - t0) / (t1 - t0) * w, on = B.map(([t, d]) => [X(t), Math.max(4, d / (t1 - t0) * w * .82)]); c.fillStyle = C.ink; if (px) { for (let u = x, i = 0; u < x + w - 9; u += [20, 30, 20, 40][i++ % 4]) if (!on.some(([v, d]) => u > v - 16 && u < v + d + 7)) c.fillRect(u, y, 9, h * .72); } else for (let t = t0, i = 0; t < t1 - tick / 2; t += tick, i++) { const u = X(t); if (!on.some(([v, d]) => u > v - 5 && u < v + d + 2)) c.fillRect(u, y, i % 7 ? 2 : 4, h * .72); } c.fillStyle = C.hot; on.forEach(([v, d]) => { d = Math.min(d, x + w - v); if (d < 44) return c.fillRect(v, y, d, h); for (let u = 0, i = 0; u < d; i++) { const b = [16, 7, 12, 22, 5][i % 5]; c.fillRect(v + u, y, Math.min(b, d - u), h); u += b + [6, 9, 5][i % 3]; } });
   }
   function pass(c, a, p, o) {
     // the pass hangs from the zip of a jacket; its blank face is in the picture, turned by 1.6 degrees
     const L = TX[lang], one = a.days === 1, kind = one ? L.pass1 : a.key === 'all' ? L.passL : a.key[0] === 'y' ? L.passY : L.pass, w = 912, h = 1505, x = -w / 2, y = -h / 2, hh = 430, sw = (1 - p) ** 2;
     c.save(); c.translate(540, 960); c.rotate(.06 * sw * Math.sin(p * 14 + 1)); c.scale(1 + .45 * sw, 1 + .45 * sw); c.translate(-540, -960); scene(c, 'jacket', '#1d4b66');
-    c.save(); c.translate(540, 1015); if (!px) c.rotate(1.6 * Math.PI / 180); c.scale(.93, .93); if (px) rr(c, x - 24, y - 18, w + 48, h + 36, 66, '#c8d2e4'); if (px || !IMG.jacket) rr(c, x, y, w, h, 54, '#ffffff'); c.save(); rr(c, x, y, w, h, 54); c.clip(); const im = IMG.speed; c.fillStyle = '#4f93c4'; c.fillRect(x, y, w, hh); if (im) c.drawImage(im, 0, im.height * .30, im.width, im.width * hh / w, x, y, w, hh);
-    const G = c.createLinearGradient(0, y, 0, y + hh); G.addColorStop(0, 'rgba(16,48,82,.62)'); G.addColorStop(.5, 'rgba(16,48,82,.10)'); G.addColorStop(1, 'rgba(16,38,59,.72)'); c.fillStyle = G; c.fillRect(x, y, w, hh); c.fillStyle = 'rgba(255,255,255,.62)'; c.fillRect(x, y + hh, w, h - hh); c.fillStyle = C.hot; c.fillRect(x, y + hh, w, 10); c.restore();
+    c.save(); c.translate(540, 1015); if (!px) c.rotate(1.6 * Math.PI / 180); c.scale(.93, .93); if (px) rr(c, x - 24, y - 18, w + 48, h + 36, 66, '#c8d2e4'); if (px || !IMG.jacket) rr(c, x, y, w, h, 54, '#ffffff'); c.save(); rr(c, x, y, w, h, 54); c.clip(); const im = IMG.speed; c.fillStyle = '#4f93c4'; c.fillRect(x, y, w, hh); if (px) px.header(c, x, y, w, hh); else { if (im) c.drawImage(im, 0, im.height * .30, im.width, im.width * hh / w, x, y, w, hh);
+    const G = c.createLinearGradient(0, y, 0, y + hh); G.addColorStop(0, 'rgba(16,48,82,.62)'); G.addColorStop(.5, 'rgba(16,48,82,.10)'); G.addColorStop(1, 'rgba(16,38,59,.72)'); c.fillStyle = G; c.fillRect(x, y, w, hh); } c.fillStyle = 'rgba(255,255,255,.62)'; c.fillRect(x, y + hh, w, h - hh); c.fillStyle = C.hot; c.fillRect(x, y + hh, w, 10); c.restore();
     const pw = pill(c, a, x + w - 50, y + 62, L, C.ink), room = w - 106 - (pw ? pw + 30 : 0); if (o.name && split(c, o.name, 52, 'b', room).length > 1) name(c, o.name, x + 56, y + 158, 52, C.snow, room); else { if (o.name) T(c, kind, x + 56, y + 84, 38, 'm', C.snow, { max: room }); T(c, o.name || kind, x + 56, y + (o.name ? 162 : 124), 68, 'b', C.snow, { max: room }); }
     const lw = T(c, one ? dt(a.dates[0]) : label(a.key), x + w - 50, y + hh - 38, 200, 'n', C.snow, { al: 'right', max: 400 }); T(c, L.type[a.type][0], x + 56, y + hh - 42, 58, 'b', C.snow, { max: w - 106 - lw - 36 });
     const time = spent(a, L), ele = a.vert > 0, D = [!one && [L.days, a.days, L.day], ele && [L.runs, num(a.runs), L.run], ele && [L.vert, num(a.vert), 'm'], [L.dist, x1(a.dist / 1000), 'km'], [L.top, a.top.toFixed(1), 'km/h'], one || a.resorts.length < 2 ? time : [L.resorts, a.resorts.length, ''], one && (!ele ? [L.avg, avg(a), 'km/h'] : a.runs > 1 ? [L.longest, x1(a.longest.d / 1000), 'km'] : [L.high, num(a.maxE), 'm'])].filter(Boolean).slice(0, 6);
     const rows = Math.ceil(D.length / 2), rh = 618 / rows, z = rows > 2 ? 118 : 132, cw = (w - 112 - 40) / 2; D.forEach(([l, v, u], i) => { const gx = x + 56 + (i % 2) * (cw + 40), gy = y + hh + 74 + Math.floor(i / 2) * rh, m = cw - (u ? wide(c, u, 40, 'b') + 16 : 0); T(c, l, gx, gy, 34, 'm', C.ink); const k = px ? px.fits(c, v, z, 'n', m) : Math.min(m, wide(c, v, z, 'n')); T(c, cnt(v, at(p, .3 + i * .06, .75 + i * .05)), gx, gy + z * 1.13, z, 'n', C.ink, { max: m }); if (u) T(c, u, gx + k + 16, gy + z * 1.13, 40, 'b', C.ink); });
     c.fillStyle = '#c9d9e6'; c.fillRect(x + 56, y + 1092, w - 112, 3); const many = a.resorts.length > 1 && !one, once1 = many && a.resorts[0].days < 2; // nowhere is home yet when every area was visited once
     T(c, once1 ? `${L.bdH}　${dt(a.best.date)}` : many ? L.fav : L.at, x + 56, y + 1150, 34, 'm', C.ink); const home = once1 ? [...new Set(a.best.L.map(s => place(s.resort, L)))].join(L.sep) : a.resorts[0].name || !pref ? place(a.resorts[0].name, L) : pref; T(c, home, x + 56, y + 1226, 64, 'b', C.ink, { max: w - 112 });
-    bars(c, a, x + 56, y + 1286, w - 112, 160); c.restore(); c.restore(); flakes(c, 80, p, .8); foot(c, a, { ...o, name: '' }, C.snow);
+    bars(c, a, x + 56, y + 1286, w - 112, 160); c.restore(); c.restore(); if (!px) flakes(c, 80, p, .8); foot(c, a, { ...o, name: '' }, C.snow);
   }
 
   // ---- the deck: cards that would be empty or repeat another one are left out, and neighbours never share a picture
   // Only in the recap of a calendar year. Twelve months fill up one after the other; the winter halves of two seasons meet in one year.
   function months(c, a, p, o) {
-    const L = TX[lang], V = new Array(12).fill(0), N = new Array(12).fill(0), y = a.key.slice(1); scene(c, 'snow', '#eef4f9', 'rgba(255,255,255,.35)'); head(c, L.yrH(y), C.ink);
+    const L = TX[lang], V = new Array(12).fill(0), N = new Array(12).fill(0), y = a.key.slice(1); if (px) bg(c, '#ffffff'); else scene(c, 'snow', '#eef4f9', 'rgba(255,255,255,.35)'); head(c, L.yrH(y), C.ink);
     for (const d of a.byDay) { const m = +d.date.slice(5, 7) - 1; V[m] += d[a.main]; N[m]++; }
     const mx = Math.max(...V), f = v => a.main === 'vert' ? num(v) + ' m' : x1(v / 1000) + ' km', h = 102, lw = lang === 'en' ? 150 : 140, x = M + lw, w = IN - lw; let k = 0; const n = N.filter(Boolean).length;
     V.forEach((v, i) => {
       const yy = 306 + i * h, b = 74, on = N[i] > 0, q = on ? at(p, k / n * .55, k / n * .55 + .4) : 0; if (on) k++; c.globalAlpha = on ? 1 : .38; T(c, lang === 'en' ? L.mon[i].toUpperCase() : i + 1, M, yy + 64, 74, 'n', C.ink); if (lang !== 'en') T(c, '月', M + wide(c, i + 1, 74, 'n') + 6, yy + 64, 34, 'b', C.ink); c.globalAlpha = 1;
-      rr(c, x, yy, w, b, 18, 'rgba(120,158,194,.20)'); if (!on || q <= 0) return; const best = v === mx, bw = Math.max(30, w * v / mx * q), s = f(v * q), t = L.nd(N[i]), sw = wide(c, f(v), 44, 'b'), tw = wide(c, t, 36, 'm'), full = w * v / mx, all = sw + tw + 80, inside = full > all; rr(c, x, yy, bw, b, 18, best ? C.hot : C.sea);
+      rr(c, x, yy, w, b, 18, px ? '#c6e4fd' : 'rgba(120,158,194,.20)'); if (!on || q <= 0) return; const best = v === mx, bw = Math.max(30, w * v / mx * q), s = f(v * q), t = L.nd(N[i]), sw = wide(c, f(v), 44, 'b'), tw = wide(c, t, 36, 'm'), full = w * v / mx, all = sw + tw + 80, inside = full > all; rr(c, x, yy, bw, b, 18, best ? C.hot : C.sea);
       c.save(); c.globalAlpha = Math.min(1, q * 2); const col = inside ? best ? C.ink : C.snow : C.ink, X = inside ? x + 24 : x + Math.max(full, 30) + 22; T(c, s, X, yy + 53, 44, 'b', col); T(c, t, X + sw + 24, yy + 51, 36, 'm', col); c.restore();
     });
     const top = V.indexOf(mx); row(c, 1610, [[L.yrBest, L.mon[top], '', C.rust, 'b'], [L.yrMon, n, L.yrMonU], [L.firstD, dt(a.dates[0]), '']], C.ink); foot(c, a, o, C.ink);
