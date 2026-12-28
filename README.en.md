@@ -6,6 +6,10 @@ Turns GPX files (recorded routes) from the Japanese ski app yukiyama into a set 
 
 ![Sample season recap cards](docs/cards-en.png)
 
+The other style: **pixel art**. Switch below the picture; it works for images and for the video.
+
+![Sample season recap cards](docs/pixel-en.png)
+
 The picture uses made-up data. Everything is worked out on your own phone or computer, and your records are never uploaded.
 
 ## Which one should I use?
@@ -49,7 +53,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 
 ### Save the cards
 
-11. Scroll down to **Your recap cards**. You can add a name, pick which cards to include, or leave everything as it is. **Ski** / **Snowboard** under the picture switches the gear and the rider.
+11. Scroll down to **Your recap cards**. You can add a name, pick which cards to include, or leave everything as it is. **Ski** / **Snowboard** under the picture switches the gear and the rider, **Standard** / **Pixel art** the style.
 12. Tap **Save all and share**. All the cards go into the YukiRecap album in your gallery, and the share sheet opens.
 13. For a story, you can also open Instagram and pick the cards from that album.
 
@@ -63,7 +67,7 @@ To save even more taps, use **Set an auto-import folder** to choose a folder. An
 2. Save the GPX on your phone. Android asks which app to open it with: choose a file manager app and save it there. Export one file for each day you want.
 3. Open <https://mrsanderz.github.io/yuki-recap/> and tap **Choose GPX files**.
 4. Select the files you saved. You can select many at once, and a ZIP with GPX files inside works too.
-5. Your cards are made for you. Scroll down to add a name, pick which cards to include. **Ski** / **Snowboard** under the picture switches the gear and the rider.
+5. Your cards are made for you. Scroll down to add a name, pick which cards to include. **Ski** / **Snowboard** under the picture switches the gear and the rider, **Standard** / **Pixel art** the style.
 6. Tap **Save this card** for the one on screen, or save the whole set: the button says **Save all images** on a phone and **Save all as ZIP** on a computer (unpack the ZIP to see the pictures). You can also **Save as video**. Keep the page open while it records.
 
 ### On an iPhone
@@ -150,6 +154,7 @@ Plain static files: no backend and no build step. The Android app is the same pa
 - `engine.js`: reads GPX, tells runs from lifts, works out the statistics, reads and writes ZIP
 - `art.js`: the 3D snow scenes, gear and riders on the cards, made by `tools/art`
 - `terrain.js`: real terrain around 510 ski areas in Japan, for the tracks card, made by `tools/art/terrain.py`
+- `pixel.js`, `pixel-tc.js`, `pixel-jp.js`: the pixel art style and its font, made by `tools/pixel`
 - `cards.js`: draws the 1080×1920 cards. Card text is in `TX`
 - `resorts.js`, `japan.js`: ski area names and extents, prefecture outlines
 - `android/`: app source, `dist/`: the built APK

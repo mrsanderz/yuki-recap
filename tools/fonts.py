@@ -12,7 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'android/fonts'
 
 def charset(kind):
-    own = set(''.join((ROOT / f).read_text('utf8') for f in ('index.html', 'app.js', 'cards.js', 'friends.js', 'resorts.js', 'japan.js')))
+    own = set(''.join((ROOT / f).read_text('utf8') for f in ('index.html', 'app.js', 'cards.js', 'resorts.js', 'japan.js')))
     own |= {chr(c) for a, b in ((0x20, 0x17f), (0x2010, 0x2040), (0x2190, 0x2194), (0x3000, 0x30ff), (0xff01, 0xff9f)) for c in range(a, b)}
     # what people type as a name or a place: the common characters of each language, the phone's own font covers the rest
     codec, lead, trail = ('big5', range(0xa4, 0xc7), [*range(0x40, 0x7f), *range(0xa1, 0xff)]) if kind == 'TC' else ('euc_jp', range(0xb0, 0xf5), range(0xa1, 0xff))

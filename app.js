@@ -11,7 +11,7 @@
       title: 'Yuki Recap 雪季回顧', h1: '把你的滑雪紀錄\u200b變成雪季回顧', yours: k => k === 'all' ? '你的滑雪生涯' : `你的 ${K.label(k)} ${k[0] === 'y' ? '年' : '雪季'}`,
       do: ['在 yukiyama 打開滑走履歷，匯出 GPX', '按下面的按鈕，選那個檔案', '卡片做好了，存下來發限動'], doapp: ['在 yukiyama 打開一天的滑走履歷', '匯出 GPX', '跳出 App 清單時，點 Yuki Recap'],
       pick: '選擇 GPX 檔', more: '加入更多天', hint: '可以一次選很多個，也收裝著 GPX 的 .zip。', drag: '直接拖進來也可以。', priv: '檔案只在你的瀏覽器裡計算，不會上傳。', privapp: '檔案只在這支手機裡計算，不會上傳。', apkhero: 'Android 手機用 App 更省事',
-      rski: '雙板', rboard: '單板', ride: '卡片上的裝備', cards: '你的回顧卡片', demo: '會做出這些卡片', cardsp: '點圖看那一張。不想放的，拿掉右上角的勾。', name: '卡片上的名字', period: '回顧期間', one: '儲存這張', all: '全部存成 ZIP', every: '儲存全部圖片', vid: '存成影片',
+      rski: '雙板', rboard: '單板', ride: '卡片上的裝備', kplain: '一般', kpixel: '像素風', look: '卡片風格', cards: '你的回顧卡片', demo: '會做出這些卡片', cardsp: '點圖看那一張。不想放的，拿掉右上角的勾。', name: '卡片上的名字', period: '回顧期間', one: '儲存這張', all: '全部存成 ZIP', every: '儲存全部圖片', vid: '存成影片',
       days: '滑雪日', daysp: '雪場認錯了可以直接改名，同一座雪場會一起改。取消勾選就不列入回顧。雪季從 7 月 1 日算起，5 到 9 月的滑雪日可以自己選要算哪一季。', rest: n => `顯示全部 ${n} 天`, wipe: '清除這台裝置上的所有紀錄',
       backup: '備份', restore: '還原', hasbk: '換了手機，手上有備份檔？', bkp: '紀錄只存在這個瀏覽器裡。iPhone 的 Safari 大約一週沒打開這頁，就可能把紀錄清掉，記得偶爾按「備份」。要拿回來，按「還原」選那個檔案。', bkapp: '紀錄只存在這支手機的 App 裡，移除 App 就會消失。換手機前按「備份」，在新手機按「還原」選那個檔案。', bksaved: '備份存好了。', bkapped: '備份存好了，在「下載」的 YukiRecap 資料夾。', nosave: '這個頁面不能存檔案。',
       how: '怎麼拿到 GPX', howapp: '怎麼加入滑雪日', foot: '獨立製作，與 yukiyama、YAMAP 無關。雪場位置 © OpenStreetMap contributors（ODbL），經 Overture Maps。卡片人物改作自 Fort Carson、Brian Robinson、Ari Bakker、Cristian Bortes 的照片（CC BY 2.0）。地形：Terrain Tiles on AWS。速度與落差由 GPS 推算，會有誤差。',
@@ -28,7 +28,7 @@
       title: 'Yuki Recap シーズンふりかえり', h1: 'あなたの滑走ログを、\u200bシーズンのふりかえりに', yours: k => k === 'all' ? 'これまでの\u200bふりかえり' : `${K.label(k)}${k[0] === 'y' ? '年の' : 'シーズンの'}\u200bふりかえり`,
       do: ['yukiyamaで滑走履歴を開き、GPXを書き出す', '下のボタンでそのファイルを選ぶ', 'できたカードを保存してシェア'], doapp: ['yukiyamaで滑走履歴を1日分開く', 'GPXを書き出す', 'アプリの一覧で「Yuki Recap」を選ぶ'],
       pick: 'GPXファイルを選ぶ', more: '滑走日を追加', hint: 'まとめて選べます。GPX入りの .zip もOK。', drag: 'ドラッグ＆ドロップでも追加できます。', priv: 'ファイルはブラウザの中だけで計算し、送信しません。', privapp: 'ファイルはこの端末の中だけで計算し、送信しません。', apkhero: 'Androidならアプリが便利',
-      rski: 'スキー', rboard: 'スノーボード', ride: 'カードのギア', cards: 'ふりかえりカード', demo: 'こんなカードができます', cardsp: 'カードを押すと、その1枚を表示。使わないカードは右上のチェックを外してください。', name: 'カードに入れる名前', period: '期間', one: 'この1枚を保存', all: 'まとめてZIPで保存', every: '画像をすべて保存', vid: '動画で保存',
+      rski: 'スキー', rboard: 'スノーボード', ride: 'カードのギア', kplain: '通常', kpixel: 'ドット絵', look: 'カードの画風', cards: 'ふりかえりカード', demo: 'こんなカードができます', cardsp: 'カードを押すと、その1枚を表示。使わないカードは右上のチェックを外してください。', name: 'カードに入れる名前', period: '期間', one: 'この1枚を保存', all: 'まとめてZIPで保存', every: '画像をすべて保存', vid: '動画で保存',
       days: '滑走日', daysp: 'スキー場名が違うときは書き換えてください。同じ場所はまとめて変わります。チェックを外すと集計から除きます。シーズンは7月1日区切りで、5〜9月の滑走日はどちらのシーズンに入れるか選べます。', rest: n => `${n}日分をすべて表示`, wipe: 'この端末の記録をすべて消去',
       backup: 'バックアップ', restore: '復元', hasbk: '機種変更などで、バックアップをお持ちの方', bkp: '記録はこのブラウザの中だけにあります。iPhoneのSafariは1週間ほど開かないとサイトのデータを消すことがあるので、ときどき「バックアップ」を押してください。戻すときは「復元」でそのファイルを選びます。', bkapp: '記録はこの端末のアプリの中だけにあり、アプリを削除すると消えます。機種変更の前に「バックアップ」を押し、新しい端末で「復元」からそのファイルを選んでください。', bksaved: 'バックアップを保存しました。', bkapped: '「ダウンロード」のYukiRecapフォルダに保存しました。', nosave: 'このページではファイルを保存できません。',
       how: 'GPXの用意のしかた', howapp: '滑走日の追加のしかた', foot: '個人制作であり、yukiyama・YAMAPとは関係ありません。スキー場の位置 © OpenStreetMap contributors（ODbL）、Overture Maps経由。カードの人物は Fort Carson、Brian Robinson、Ari Bakker、Cristian Bortes の写真（CC BY 2.0）を加工。地形：Terrain Tiles on AWS。速度と標高差はGPSからの推定値です。',
@@ -45,7 +45,7 @@
       title: 'Yuki Recap', h1: 'Turn your ski logs into a season recap', yours: k => k === 'all' ? 'All your ski days' : k[0] === 'y' ? `Your ${K.label(k)} on snow` : `Your ${K.label(k)} season`,
       do: ['Open a day in yukiyama and export it as GPX', 'Choose that file with the button below', 'Save your cards and share them'], doapp: ['Open a day in your yukiyama history', 'Export it as GPX', 'Tap Yuki Recap in the list of apps'],
       pick: 'Choose GPX files', more: 'Add more days', hint: 'Pick as many as you like. A .zip of GPX files works too.', drag: ' You can also drag them in.', priv: 'Everything is worked out in your browser. Nothing is uploaded.', privapp: 'Everything is worked out on this phone. Nothing is uploaded.', apkhero: 'On Android, the app is easier',
-      rski: 'Ski', rboard: 'Snowboard', ride: 'Gear on the cards', cards: 'Your recap cards', demo: 'The cards you will get', cardsp: 'Tap a card to see it. Untick its corner to leave it out.', name: 'Name on the cards', period: 'Period', one: 'Save this card', all: 'Save all as ZIP', every: 'Save all images', vid: 'Save as video',
+      rski: 'Ski', rboard: 'Snowboard', ride: 'Gear on the cards', kplain: 'Standard', kpixel: 'Pixel art', look: 'Style of the cards', cards: 'Your recap cards', demo: 'The cards you will get', cardsp: 'Tap a card to see it. Untick its corner to leave it out.', name: 'Name on the cards', period: 'Period', one: 'Save this card', all: 'Save all as ZIP', every: 'Save all images', vid: 'Save as video',
       days: 'Ski days', daysp: 'Wrong ski area? Type over the name; other days at the same place change too. Untick a day to leave it out. Seasons start on 1 July, and days from May to September can be moved to either season.', rest: n => `Show all ${n} days`, wipe: 'Delete all records on this device',
       backup: 'Back up', restore: 'Restore', hasbk: 'Have a backup from another phone?', bkp: 'Your days are kept only in this browser. Safari on iPhone may clear them after about a week without a visit, so press Back up now and then. Restore brings them back from that file.', bkapp: 'Your days are kept only in this app and go when you uninstall it. Press Back up before changing phones, then Restore with that file on the new one.', bksaved: 'Backup saved.', bkapped: 'Backup saved in Download, YukiRecap folder.', nosave: 'This page cannot save files.',
       how: 'How to get your GPX', howapp: 'How to add ski days', foot: 'An independent project, not affiliated with yukiyama or YAMAP. Ski area locations © OpenStreetMap contributors (ODbL), via Overture Maps. Riders reworked from photos by Fort Carson, Brian Robinson, Ari Bakker and Cristian Bortes (CC BY 2.0). Terrain: Terrain Tiles on AWS. Speed and vertical are estimated from GPS.',
@@ -73,7 +73,7 @@
 
   let lang = ls.get('lang') || (/^ja/.test(navigator.language) ? 'ja' : /^zh/.test(navigator.language) ? 'zh' : 'en'), days = [], up, demo = null, key = null, stats = null, deck = [], seq = [], cur = 0, busy = false;
   const loaded = new Promise(r => { up = r; }), t = () => UI[lang], fresh = () => !days.length, name = id => t().names[id] || id;
-  let ride = ls.get('ride') === 'board' ? 'board' : 'ski'; const opt = () => ({ lang, ride, name: $('name').value.trim(), sample: fresh() });
+  let ride = ls.get('ride') === 'board' ? 'board' : 'ski'; let look = ls.get('look') === 'pixel' ? 'pixel' : 'plain'; const opt = () => ({ lang, ride, look, name: $('name').value.trim(), sample: fresh() });
   const cv = $('cv'), cx = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const css = new Promise(r => { const l = mk('link', { rel: 'stylesheet', crossOrigin: 'anonymous', onload: r, onerror: r, href: 'https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@500;900&family=Noto+Sans+TC:wght@500;900&display=swap' }); document.head.append(l); setTimeout(r, 6000); });
 
@@ -267,11 +267,12 @@
   $('rest').onclick = () => $('files').click();
 
   // ---- wiring
-  const rides = () => { for (const r of ['ski', 'board']) $('r' + r).setAttribute('aria-pressed', r === ride); };
+  const rides = () => { for (const r of ['ski', 'board']) $('r' + r).setAttribute('aria-pressed', r === ride); for (const k of ['plain', 'pixel']) $('k' + k).setAttribute('aria-pressed', k === look); };
+  for (const k of ['plain', 'pixel']) $('k' + k).onclick = () => { if (busy || k === look) return; look = k; ls.set('look', k); rides(); if (E) refresh(); };
   for (const r of ['ski', 'board']) $('r' + r).onclick = () => { if (busy || r === ride) return; ride = r; ls.set('ride', r); rides(); if (E) refresh(); };
   function words() {
-    document.documentElement.lang = { zh: 'zh-Hant' }[lang] || lang; document.title = t().title; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t()[e.dataset.t]; }); const w = { all: NA ? 'nall' : phone ? 'every' : 'all', one: 'one', vid: 'vid', rski: 'rski', rboard: 'rboard', play: playing ? 'pause' : 'play', nopen: 'nopen', rback: 'back', rsee: 'see', priv: NA ? 'privapp' : 'priv', bkp: NA ? 'bkapp' : 'bkp', howh: NA ? 'howapp' : 'how' };
-    for (const i in w) $(i).textContent = t()[w[i]]; aria($('rski').parentNode, t().ride); rides(); aria($('prev'), t().prev); aria($('next'), t().next); aria(cv, t().cards); aria($('clip'), t().clip); for (const l of ['zh', 'ja', 'en']) $(l).setAttribute('aria-pressed', l === lang);
+    document.documentElement.lang = { zh: 'zh-Hant' }[lang] || lang; document.title = t().title; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t()[e.dataset.t]; }); const w = { all: NA ? 'nall' : phone ? 'every' : 'all', one: 'one', vid: 'vid', rski: 'rski', rboard: 'rboard', kplain: 'kplain', kpixel: 'kpixel', play: playing ? 'pause' : 'play', nopen: 'nopen', rback: 'back', rsee: 'see', priv: NA ? 'privapp' : 'priv', bkp: NA ? 'bkapp' : 'bkp', howh: NA ? 'howapp' : 'how' };
+    for (const i in w) $(i).textContent = t()[w[i]]; aria($('rski').parentNode, t().ride); aria($('kplain').parentNode, t().look); rides(); aria($('prev'), t().prev); aria($('next'), t().next); aria(cv, t().cards); aria($('clip'), t().clip); for (const l of ['zh', 'ja', 'en']) $(l).setAttribute('aria-pressed', l === lang);
     $('do').replaceChildren(...t()[NA ? 'doapp' : 'do'].map(s => mk('li', { textContent: s }))); $('how').replaceChildren(...t()[NA ? 'stepsapp' : 'steps'].map(([h, p]) => mk('div', {}, mk('h3', { textContent: h }), mk('p', { textContent: p }))));
     face(); if (E) clip();
   }

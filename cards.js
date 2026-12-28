@@ -90,24 +90,25 @@
   const last = L => L[L.length - 1], sum = (L, f) => L.reduce((a, x) => a + f(x), 0), maxBy = (L, f) => L.reduce((a, x) => f(x) > f(a) ? x : a);
 
   // ---- drawing helpers
-  let rec = null, lang = 'zh', nowhere = '', pref = ''; // what to call a ski area without a name: by its prefecture when known
+  let rec = null, px = null, lang = 'zh', nowhere = '', pref = ''; // what to call a ski area without a name: by its prefecture when known
   const fam = k => k === 'n' ? '400 SZpx Anton, "Noto Sans TC", sans-serif' : (k === 'b' ? '900' : '500') + (lang === 'ja' ? ' SZpx "Noto Sans JP", "Noto Sans TC", sans-serif' : ' SZpx "Noto Sans TC", "Noto Sans JP", sans-serif');
-  const font = (c, z, k) => { c.font = fam(k).replace('SZ', z); }, wide = (c, s, z, k) => { font(c, z, k); return c.measureText(String(s)).width; };
+  const font = (c, z, k) => { c.font = fam(k).replace('SZ', z); }, wide = (c, s, z, k) => { if (px) return px.wide(c, s, z, k); font(c, z, k); return c.measureText(String(s)).width; };
   // T draws one line; max shrinks it to fit. Returns the drawn width.
-  function T(c, s, x, y, z, k, col, o = {}) {
-    s = String(s); if (rec) { const f = fam(k); rec[f] = (rec[f] || '') + s; }
+  function T(c, s, x, y, z, k, col, o) {
+    o = o || {};
+    s = String(s); if (px) return px.text(c, s, x, y, z, k, col, o); if (rec) { const f = fam(k); rec[f] = (rec[f] || '') + s; }
     let w = wide(c, s, z, k); if (o.max && w > o.max) w = wide(c, s, z *= o.max / w, k);
     c.fillStyle = col; c.textAlign = o.al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); return w;
   }
   // A big figure that counts up: size and unit stay where the final value puts them, unless the digits in between run wider.
   // One that has to shrink rises by half the height it lost; returns that, for the line below it.
   function figure(c, fin, cur, y, z, col, unit, uz) {
-    const g = uz * .36, w = wide(c, fin, z, 'n'), max = IN - (unit ? wide(c, unit, uz, 'b') + g : 0), k = Math.min(1, max / w), up = (1 - k) * z * .43, v = T(c, cur, M - 4, y - up, z * k, 'n', col, { max });
+    const g = uz * .36, max = IN - (unit ? wide(c, unit, uz, 'b') + g : 0), z0 = z; if (px) z = px.size(fin, z, max); const w = wide(c, fin, z, 'n'), k = Math.min(1, max / w), up = px ? Math.max(0, z0 - z) * .43 : (1 - k) * z * .43, v = T(c, cur, M - 4, y - up, z * k, 'n', col, { max });
     if (unit) T(c, unit, M + Math.max(w * k, v) + g, y - up, uz, 'b', col); return up;
   }
   // Break a name into two lines when one would have to shrink below 85 %, at the most natural place near the middle.
   function split(c, s, z, k, max) {
-    if (wide(c, s, z, k) * .85 <= max) return [s]; let best = null, bw = 1e9;
+    if (wide(c, s, px ? 34 : z, k) * (px ? 1 : .85) <= max && (!px || z < 57 || s.length < 12 || wide(c, s, z, k) <= max)) return [s]; let best = null, bw = 1e9;
     for (let i = 1; i < s.length; i++) {
       const a = s[i - 1], b = s[i], r = s.slice(i); if (/[ーッャュョァィゥェォヶっゃゅょ、。）)」・\s]/.test(b)) continue;
       const cost = /[\s　]/.test(a) || /[（(「]/.test(b) ? 0 : /[A-Za-z0-9'.]/.test(a) && /[A-Za-z0-9'.]/.test(b) ? 9 : /^(スキー|スノー|リゾート|ゲレンデ|ファミリー|パーク|マウンテン|国際|高原|温泉|の)/.test(r) || a === '・' ? .1 : 1.2;
@@ -116,13 +117,13 @@
     return best ? [s.slice(0, best).trim(), s.slice(best)] : [s];
   }
   // The same, drawn; y is the baseline of the last line. All lines share one size.
-  function name(c, s, x, y, z, col, max, k = 'b') { const L = split(c, s, z, k, max); z = Math.min(z, ...L.map(t => z * max / wide(c, t, z, k))); L.forEach((t, i) => T(c, t, x, y - (L.length - 1 - i) * z * 1.18, z, k, col)); return L.length > 1 ? z * 1.18 : 0; }
+  function name(c, s, x, y, z, col, max, k = 'b') { const L = split(c, s, z, k, max); z = Math.min(z, ...L.map(t => z * max / wide(c, t, z, k))); while (px && z > 57 && L.some(t => wide(c, t, z, k) > max)) z -= 18; L.forEach((t, i) => T(c, t, x, y - (L.length - 1 - i) * z * 1.18, z, k, col, px && { max })); return L.length > 1 ? z * 1.18 : 0; }
   const bg = (c, col) => { c.fillStyle = col; c.fillRect(0, 0, W, H); };
   // Pictures from art.js, decoded by fonts(). A card drawn before that shows plain colour where a picture goes.
   const IMG = {}; let art = null, HILLS = null;
   let cam = 1; // how far the camera has settled while a card comes in
   const scene = (c, k, col, veil) => { const z = /japan|aerial|jacket/.test(k) ? 1 : 1 + .16 * (1 - cam); bg(c, col); if (IMG[k]) c.drawImage(IMG[k], W / 2 * (1 - z), 1050 * (1 - z), W * z, H * z); if (veil) bg(c, veil); };
-  const pic = (c, k, x, y, w, h) => { const i = IMG[k]; if (i) c.drawImage(i, x, y, w, h || w * i.height / i.width); return i ? h || w * i.height / i.width : 0; };
+  const pic = (c, k, x, y, w, h) => { if (px && /^(ski|board)\d$/.test(k)) return px.rider(c, k, x, y); const i = IMG[k]; if (i) c.drawImage(i, x, y, w, h || w * i.height / i.width); return i ? h || w * i.height / i.width : 0; };
   const loadArt = () => art || (art = (async () => {
     for (let i = 0; !root.ART && i < 600; i++) await new Promise(r => setTimeout(r, 50));
     await Promise.all(Object.entries(root.ART || {}).map(([k, u]) => new Promise(r => { const i = new Image(); i.onload = () => { IMG[k] = i; r(); }; i.onerror = r; i.src = 'data:image/webp;base64,' + u; })));
@@ -341,7 +342,7 @@
     c.fillStyle = 'rgba(247,251,254,.96)'; c.beginPath(); c.ellipse(540, bot + 66, 210, 30, 0, 0, 7); c.fill();
     R.forEach((r, i) => {
       const e = at(p, i * .1, i * .1 + .5), y = y0 + i * h, f = i % 2, w = 980, ph = w * .2135, m = [0, 1, 1, 0, 2][i], col = ['#17293c', '#c8372d', '#2b8f5c'][m]; if (e <= 0) return;
-      c.save(); c.globalAlpha = Math.min(1, e * 2); c.translate(W / 2 + (f ? -1 : 1) * (1 - e) * 260, y + ph / 2); c.rotate((f ? 1 : -1) * .012); c.save(); if (f) c.scale(-1, 1); c.shadowColor = 'rgba(16,38,59,.42)'; c.shadowBlur = 26; c.shadowOffsetY = 14; if (!pic(c, 'plank' + m, -w / 2, -ph / 2, w)) { path(c, [[-w / 2, -80], [w * .4, -80], [w / 2, 0], [w * .4, 80], [-w / 2, 80]], true); c.fillStyle = col; c.fill(); } c.restore();
+      c.save(); c.globalAlpha = Math.min(1, e * 2); c.translate(W / 2 + (f ? -1 : 1) * (1 - e) * 260, y + ph / 2); if (!px) c.rotate((f ? 1 : -1) * .012); c.save(); if (f) c.scale(-1, 1); c.shadowColor = 'rgba(16,38,59,.42)'; c.shadowBlur = 26; c.shadowOffsetY = 14; if (!pic(c, 'plank' + m, -w / 2, -ph / 2, w)) { path(c, [[-w / 2, -80], [w * .4, -80], [w / 2, 0], [w * .4, 80], [-w / 2, 80]], true); c.fillStyle = col; c.fill(); } c.restore();
       const xl = -w / 2 + (f ? 150 : 46), xr = w / 2 - (f ? 46 : 150), d = L.nd(Math.max(1, Math.round(r.days * e))), dw = wide(c, d, 62, 'b'), room = xr - xl - dw - 34, z = 58, nm = place(r.name, L), two_ = split(c, nm, z, 'b', room).length > 1; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 5; c.shadowOffsetY = 2; name(c, nm, xl, two_ ? 60 : 44, two_ ? 50 : z, C.snow, room); T(c, d, xr, 26, 62, 'b', C.snow, { al: 'right' }); T(c, amt({ vert: r.vert * e, dist: r.dist * e }), xr, 76, 38, 'm', C.snow, { al: 'right' }); c.restore();
     });
     head(c, L.resH(A.length), C.ink); flakes(c, 90, p, .9);
@@ -442,7 +443,7 @@
   // What the goggles see for each rider type: a scene, where to look in it, and the light it is seen in.
   const LENS = { night: ['night', 760, '#1c3f8f', .18], early: ['fuji', 780, '#ff7a3c', .55], explore: ['chair', 640, '#3aa0d8', .18], home: ['day', 720, '#f0a63a', .28], speed: ['speed', 700, '#ff5a2a', .50], grind: ['chair', 560, '#f39a2c', .42], weekend: ['day', 700, '#e0508a', .45], chill: ['mist', 760, '#4fc3d8', .30] };
   function persona(c, a, p, o) {
-    const L = TX[lang], [n, why] = L.type[a.type], q = at(p, .1, .85), [sc, sy, tint, amt] = LENS[a.type], one = a.days === 1; scene(c, 'snow', '#eef4f9'); head(c, L.tyH, C.ink); const nz = Math.min(190, 190 * IN / wide(c, n, 190, 'b')), ny = 268 + nz * .9; c.globalAlpha = at(p, .35, .7); T(c, n, M - 4, ny + 90 * (1 - at(p, .35, .8)), nz, 'b', C.ink); c.globalAlpha = at(p, .6, .95); T(c, why(a), M, ny + 46 + nz * .3, 50, 'm', C.ink, { max: IN });
+    const L = TX[lang], [n, why] = L.type[a.type], q = at(p, .1, .85), [sc, sy, tint, amt] = LENS[a.type], one = a.days === 1; scene(c, 'snow', '#eef4f9'); head(c, L.tyH, C.ink); const nz = Math.min(190, 190 * IN / wide(c, n, 190, 'b')), ny = 268 + nz * .9; c.globalAlpha = at(p, .35, .7); T(c, n, M - 4, ny + 90 * (1 - at(p, .35, .8)), nz, 'b', C.ink, px && { max: IN + 8 }); c.globalAlpha = at(p, .6, .95); T(c, why(a), M, ny + 46 + nz * .3, 50, 'm', C.ink, { max: IN });
     // goggles lying on the snow, a slope mirrored in the lens
     c.globalAlpha = 1; c.save(); c.translate(W / 2, 1070 + 1300 * (1 - q)); c.rotate(-.06 + .8 * (1 - q));
     const g = k => { const f = new Path2D(), w = 455 * k, h = 285 * k; f.moveTo(-w * .75, -h); f.bezierCurveTo(-w * .3, -h * 1.12, w * .3, -h * 1.12, w * .75, -h); f.bezierCurveTo(w * 1.05, -h * .95, w * 1.05, h * .1, w * .86, h * .62); f.bezierCurveTo(w * .7, h * 1.08, w * .3, h * 1.02, w * .17, h * .62); f.bezierCurveTo(w * .08, h * .4, -w * .08, h * .4, -w * .17, h * .62); f.bezierCurveTo(-w * .3, h * 1.02, -w * .7, h * 1.08, -w * .86, h * .62); f.bezierCurveTo(-w * 1.05, h * .1, -w * 1.05, -h * .95, -w * .75, -h); f.closePath(); return f; };
@@ -467,12 +468,12 @@
     // the pass hangs from the zip of a jacket; its blank face is in the picture, turned by 1.6 degrees
     const L = TX[lang], one = a.days === 1, kind = one ? L.pass1 : a.key === 'all' ? L.passL : a.key[0] === 'y' ? L.passY : L.pass, w = 912, h = 1505, x = -w / 2, y = -h / 2, hh = 430, sw = (1 - p) ** 2;
     c.save(); c.translate(540, 960); c.rotate(.06 * sw * Math.sin(p * 14 + 1)); c.scale(1 + .45 * sw, 1 + .45 * sw); c.translate(-540, -960); scene(c, 'jacket', '#1d4b66');
-    c.save(); c.translate(540, 1015); c.rotate(1.6 * Math.PI / 180); c.scale(.93, .93); if (!IMG.jacket) rr(c, x, y, w, h, 54, '#f6f9fb'); c.save(); rr(c, x, y, w, h, 54); c.clip(); const im = IMG.speed; c.fillStyle = '#4f93c4'; c.fillRect(x, y, w, hh); if (im) c.drawImage(im, 0, im.height * .30, im.width, im.width * hh / w, x, y, w, hh);
+    c.save(); c.translate(540, 1015); if (!px) c.rotate(1.6 * Math.PI / 180); c.scale(.93, .93); if (px) rr(c, x - 24, y - 18, w + 48, h + 36, 66, '#c8d2e4'); if (px || !IMG.jacket) rr(c, x, y, w, h, 54, '#ffffff'); c.save(); rr(c, x, y, w, h, 54); c.clip(); const im = IMG.speed; c.fillStyle = '#4f93c4'; c.fillRect(x, y, w, hh); if (im) c.drawImage(im, 0, im.height * .30, im.width, im.width * hh / w, x, y, w, hh);
     const G = c.createLinearGradient(0, y, 0, y + hh); G.addColorStop(0, 'rgba(16,48,82,.62)'); G.addColorStop(.5, 'rgba(16,48,82,.10)'); G.addColorStop(1, 'rgba(16,38,59,.72)'); c.fillStyle = G; c.fillRect(x, y, w, hh); c.fillStyle = 'rgba(255,255,255,.62)'; c.fillRect(x, y + hh, w, h - hh); c.fillStyle = C.hot; c.fillRect(x, y + hh, w, 10); c.restore();
     const pw = pill(c, a, x + w - 50, y + 62, L, C.ink), room = w - 106 - (pw ? pw + 30 : 0); if (o.name && split(c, o.name, 52, 'b', room).length > 1) name(c, o.name, x + 56, y + 158, 52, C.snow, room); else { if (o.name) T(c, kind, x + 56, y + 84, 38, 'm', C.snow, { max: room }); T(c, o.name || kind, x + 56, y + (o.name ? 162 : 124), 68, 'b', C.snow, { max: room }); }
     const lw = T(c, one ? dt(a.dates[0]) : label(a.key), x + w - 50, y + hh - 38, 200, 'n', C.snow, { al: 'right', max: 400 }); T(c, L.type[a.type][0], x + 56, y + hh - 42, 58, 'b', C.snow, { max: w - 106 - lw - 36 });
     const time = spent(a, L), ele = a.vert > 0, D = [!one && [L.days, a.days, L.day], ele && [L.runs, num(a.runs), L.run], ele && [L.vert, num(a.vert), 'm'], [L.dist, x1(a.dist / 1000), 'km'], [L.top, a.top.toFixed(1), 'km/h'], one || a.resorts.length < 2 ? time : [L.resorts, a.resorts.length, ''], one && (!ele ? [L.avg, avg(a), 'km/h'] : a.runs > 1 ? [L.longest, x1(a.longest.d / 1000), 'km'] : [L.high, num(a.maxE), 'm'])].filter(Boolean).slice(0, 6);
-    const rows = Math.ceil(D.length / 2), rh = 618 / rows, z = rows > 2 ? 118 : 132, cw = (w - 112 - 40) / 2; D.forEach(([l, v, u], i) => { const gx = x + 56 + (i % 2) * (cw + 40), gy = y + hh + 74 + Math.floor(i / 2) * rh, m = cw - (u ? wide(c, u, 40, 'b') + 16 : 0); T(c, l, gx, gy, 34, 'm', C.ink); const k = Math.min(m, wide(c, v, z, 'n')); T(c, cnt(v, at(p, .3 + i * .06, .75 + i * .05)), gx, gy + z * 1.13, z, 'n', C.ink, { max: m }); if (u) T(c, u, gx + k + 16, gy + z * 1.13, 40, 'b', C.ink); });
+    const rows = Math.ceil(D.length / 2), rh = 618 / rows, z = rows > 2 ? 118 : 132, cw = (w - 112 - 40) / 2; D.forEach(([l, v, u], i) => { const gx = x + 56 + (i % 2) * (cw + 40), gy = y + hh + 74 + Math.floor(i / 2) * rh, m = cw - (u ? wide(c, u, 40, 'b') + 16 : 0); T(c, l, gx, gy, 34, 'm', C.ink); const k = px ? px.fits(c, v, z, 'n', m) : Math.min(m, wide(c, v, z, 'n')); T(c, cnt(v, at(p, .3 + i * .06, .75 + i * .05)), gx, gy + z * 1.13, z, 'n', C.ink, { max: m }); if (u) T(c, u, gx + k + 16, gy + z * 1.13, 40, 'b', C.ink); });
     c.fillStyle = '#c9d9e6'; c.fillRect(x + 56, y + 1092, w - 112, 3); const many = a.resorts.length > 1 && !one, once1 = many && a.resorts[0].days < 2; // nowhere is home yet when every area was visited once
     T(c, once1 ? `${L.bdH}　${dt(a.best.date)}` : many ? L.fav : L.at, x + 56, y + 1150, 34, 'm', C.ink); const home = once1 ? [...new Set(a.best.L.map(s => place(s.resort, L)))].join(L.sep) : a.resorts[0].name || !pref ? place(a.resorts[0].name, L) : pref; T(c, home, x + 56, y + 1226, 64, 'b', C.ink, { max: w - 112 });
     bars(c, a, x + 56, y + 1286, w - 112, 160); c.restore(); c.restore(); flakes(c, 80, p, .8); foot(c, a, { ...o, name: '' }, C.snow);
@@ -510,9 +511,15 @@
   };
   // How long a card takes to come in, in ms: most the same, the tracks as long as there is to ski.
   const lasts = (id, a) => id === 'tracks' || id === 'places' && a.resorts.length === 1 ? clamp(2500 + 220 * sum(a.S.filter(s => s.resort === a.resorts[0].name), s => s.runs.length), 4500, 12000) : id === 'top5' ? 4200 : 2800;
-  function draw(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); { const u = Math.min(1, p * lasts(id, a) / 2800); now = u; cam = at(u, 0, .6); } CARDS[id](c, a, p, o); c.restore(); }
+  let held = {}; // what the pixel look shows now, so that a step is painted once
+  function draw(c, id, a, p, o) {
+    if (o.look !== 'pixel' || !root.Pixel || !root.Pixel.ready(o.lang)) return paint(c, id, a, p, o); if (p < 1) { const n = Math.round(lasts(id, a) / 66); p = Math.floor(p * n) / n; } // 15 steps a second
+    px = root.Pixel; const k = [id, p, o.lang, o.ride, o.name, o.sample].join('\n'); try { if (held.a !== a || held.k !== k) { held = {}; paint(px.begin(o.lang), id, a, p, o); px.end(); held = { a, k }; } px.show(c); } finally { px = null; }
+  }
+  function paint(c, id, a, p, o) { lang = o.lang; pref = Object.keys(a.prefs).find(k => a.prefs[k].includes('')) || ''; pref = pref && prefName(pref, true); nowhere = pref && TX[lang].unkP(pref); c.save(); c.clearRect(0, 0, W, H); { const u = Math.min(1, p * lasts(id, a) / 2800); now = u; cam = at(u, 0, .6); } CARDS[id](c, a, p, o); c.restore(); }
   // Load exactly the glyphs the deck uses, so no card is exported with a fallback face.
   async function fonts(a, o) {
+    if (o.look === 'pixel' && root.Pixel) try { await Promise.all([loadArt(), root.Pixel.load(o.lang)]); held = {}; return; } catch { } // without its font: the normal look
     const pics = loadArt();
     const k = document.createElement('canvas'); k.width = k.height = 1; const c = k.getContext('2d'); rec = {}; for (const id of deck(a)) draw(c, id, a, 1, o); const r = rec; rec = null;
     await Promise.race([Promise.allSettled(Object.entries(r).map(([f, s]) => document.fonts.load(f.replace('SZ', 40), [...new Set(s + '0123456789.,:/')].join('')))), new Promise(z => setTimeout(z, 6000))]); await pics;

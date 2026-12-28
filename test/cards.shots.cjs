@@ -3,16 +3,17 @@
 //   ONLY=one,year CARDS=cover,pass LNG=ja P=0.3 TW=520 ...    pick scenarios, cards, language, progress, thumb width
 //   GPX=/path/day.gpx ONLY=gpx ...                            a real recording; ENGINE=/path/engine.js tries another engine
 //   RIDE=board ...                                            snowboard instead of skis
+//   LOOK=pixel ...                                            the pixel look
 //   OLD=1 ...                                                 a browser without roundRect
 //   CHECK=1 ...                                               no pictures: every sheet in all three languages, listing text that
 //                                                             collides, leaves the story safe zone or gets too small; exit code 1 if any
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), env = process.env, OUT = env.OUT || require('os').tmpdir(), pick = k => env[k] ? env[k].split(',') : null;
 const FONTS = `<link rel="stylesheet" href="${(fs.readFileSync(path.join(root, 'index.html'), 'utf8') + fs.readFileSync(path.join(root, 'app.js'), 'utf8')).match(/https:\/\/fonts\.googleapis\.com\/css2[^"'`]+/)[0]}">`;
-const PAGE = `<!DOCTYPE html><meta charset="utf-8">${FONTS}<body>${['resorts.js', 'japan.js', 'engine.js', 'cards.js', 'terrain.js', 'art.js'].map(f => `<script src="${f}"></script>`).join('')}`;
+const PAGE = `<!DOCTYPE html><meta charset="utf-8">${FONTS}<body>${['resorts.js', 'japan.js', 'engine.js', 'cards.js', 'pixel.js', 'terrain.js', 'art.js'].map(f => `<script src="${f}"></script>`).join('')}`;
 
 // ---- runs in the page
-function lab(gpx, RIDE) {
+function lab(gpx, RIDE, LOOK) {
   const S0 = Engine.sample(), TODAY = '2026-12-26', box = {}; for (const l of RESORTS.split('\n')) { const a = l.split('|'); box[a[0]] = [(+a[1] + +a[3]) / 2, (+a[2] + +a[4]) / 2]; }
   let id = 0, seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, add = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   // A sample session moved to another date and ski area, cut to n runs and scaled to the given totals.
@@ -76,11 +77,11 @@ function lab(gpx, RIDE) {
     async sheets(n, { lang, cards, p, tw, per }) {
       let L; if (MIX[n]) L = MIX[n](); else { const { a, o } = get(n); L = Cards.deck(a).map(id => [a, id, o]); }
       if (cards) L = L.filter(x => cards.includes(x[1])); if (p.length > 1) L = L.flatMap(x => p.map(q => [...x, q]));
-      for (const a of new Set(L.map(x => x[0]))) await Cards.fonts(a, { lang, name: '', ...L.find(x => x[0] === a)[2] });
-      if (!tw) return { bad: L.flatMap(([a, id, o, q]) => { ink = []; Cards.draw(bc, id, a, q == null ? p[0] : q, { lang, ride: RIDE, name: '', sample: false, ...o }); const F = {}; for (const f of new Set(faults())) (F[f.split(':')[0]] = F[f.split(':')[0]] || []).push(f); return Object.values(F).map(b => `${id}${q == null ? '' : ' at ' + q} ${b.slice(0, 3).join(', ')}${b.length > 3 ? ` and ${b.length - 3} more` : ''}`); }) };
+      for (const a of new Set(L.map(x => x[0]))) await Cards.fonts(a, { lang, look: LOOK, name: '', ...L.find(x => x[0] === a)[2] });
+      if (!tw) return { bad: L.flatMap(([a, id, o, q]) => { ink = []; Cards.draw(bc, id, a, q == null ? p[0] : q, { lang, ride: RIDE, look: LOOK, name: '', sample: false, ...o }); if (LOOK === 'pixel') ink = Pixel.boxes().filter(b => b.a > .05); const F = {}; for (const f of new Set(faults())) (F[f.split(':')[0]] = F[f.split(':')[0]] || []).push(f); return Object.values(F).map(b => `${id}${q == null ? '' : ' at ' + q} ${b.slice(0, 3).join(', ')}${b.length > 3 ? ` and ${b.length - 3} more` : ''}`); }) };
       const out = [], th = Math.round(tw * 16 / 9), g = 8; for (let i = 0; i < L.length; i += per) {
         const Q = L.slice(i, i + per), cols = Math.min(Q.length, Math.max(1, Math.floor(1864 / (tw + g)))), c = document.createElement('canvas'); c.width = cols * (tw + g) + g; c.height = Math.ceil(Q.length / cols) * (th + g) + g; const x = c.getContext('2d'); x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
-        Q.forEach(([a, id, o, q], j) => { Cards.draw(bc, id, a, q == null ? p[0] : q, { lang, ride: RIDE, name: '', sample: false, ...o }); x.drawImage(big, g + j % cols * (tw + g), g + Math.floor(j / cols) * (th + g), tw, th); }); out.push(c.toDataURL('image/png'));
+        Q.forEach(([a, id, o, q], j) => { Cards.draw(bc, id, a, q == null ? p[0] : q, { lang, ride: RIDE, look: LOOK, name: '', sample: false, ...o }); x.drawImage(big, g + j % cols * (tw + g), g + Math.floor(j / cols) * (th + g), tw, th); }); out.push(c.toDataURL('image/png'));
       }
       return { out, n: L.length, ids: L.map(x => x[1]).join(' ') };
     }
@@ -91,7 +92,7 @@ function lab(gpx, RIDE) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true }); const b = await chromium.launch(), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.text()) && errs.push(m.text()));
   await p.route('http://cards.test/**', r => { const f = new URL(r.request().url()).pathname; r.fulfill(f === '/' ? { body: PAGE, contentType: 'text/html;charset=utf-8' } : f === '/favicon.ico' ? { status: 204 } : { body: fs.readFileSync(f === '/engine.js' && env.ENGINE || path.join(root, f)), contentType: 'text/javascript;charset=utf-8' }); });
-  if (env.OLD) await p.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect; }); await p.goto('http://cards.test/'); await p.evaluate(`(${lab})(${JSON.stringify(env.GPX ? fs.readFileSync(env.GPX, 'utf8') : '')}, ${JSON.stringify(env.RIDE || 'ski')})`);
+  if (env.OLD) await p.addInitScript(() => { delete CanvasRenderingContext2D.prototype.roundRect; }); await p.goto('http://cards.test/'); await p.evaluate(`(${lab})(${JSON.stringify(env.GPX ? fs.readFileSync(env.GPX, 'utf8') : '')}, ${JSON.stringify(env.RIDE || 'ski')}, ${JSON.stringify(env.LOOK || '')})`);
   const names = pick('ONLY') || await p.evaluate(() => window.lab.names), P = (pick('P') || ['1']).map(Number), tw = +env.TW || 300, per = +env.PER || (tw > 460 ? 3 : tw > 360 ? 8 : 12); let k = 0;
   if (env.CHECK) { let bad = 0; for (const n of names) for (const lang of pick('LNG') || ['zh', 'ja', 'en']) { const r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw: 0, per: 1 }]); r.bad.forEach(f => { bad++; console.log(n, lang, f); }); } if (bad) errs.push(bad + ' faults'); else console.log('no faults'); }
   else for (const n of names) { const lang = env.LNG || ['zh', 'ja', 'en'][k++ % 3], r = await p.evaluate(([n, o]) => window.lab.sheets(n, o), [n, { lang, cards: pick('CARDS'), p: P, tw, per }]); r.out.forEach((u, i) => fs.writeFileSync(path.join(OUT, `${n}-${lang}${P.length > 1 || P[0] === 1 ? '' : '-p' + P[0]}${r.out.length > 1 ? '-' + (i + 1) : ''}.png`), Buffer.from(u.split(',')[1], 'base64'))); console.log(n, lang, r.n, r.ids); }

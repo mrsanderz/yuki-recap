@@ -43,6 +43,12 @@ const up = (name, s) => ({ name, mimeType: 'application/octet-stream', buffer: B
           assert.equal(await on('#rski'), 'true'); const a = await cover(), r0 = await p.evaluate(() => document.body.dataset.ready); await p.click('#rboard'); await p.waitForFunction(r => document.body.dataset.ready !== r, r0); for (let i = 0; i < 40 && await cover() === a; i++) await p.waitForTimeout(100); assert.equal(await on('#rboard'), 'true'); assert.equal(await on('#rski'), 'false'); const b = await cover(); assert.notEqual(a, b);
           await p.reload(); await ready(p); assert.equal(await on('#rboard'), 'true'); const r1 = await p.evaluate(() => document.body.dataset.ready); await p.click('#rski'); await p.waitForFunction(r => document.body.dataset.ready !== r, r1); for (let i = 0; i < 40 && await cover() !== a; i++) await p.waitForTimeout(100); assert.equal(await cover(), a);
         }
+        { // the pixel look: few colours in blocks of 3 x 3 card pixels, kept after a reload, and the normal look when its font does not arrive
+          const cover = () => p.evaluate(() => { const c = document.getElementById('cv'), D = c.getContext('2d').getImageData(0, 0, 1080, 1920).data, C = new Set(); let odd = 0; for (let y = 0; y < 1920; y += 3) for (let x = 0; x < 1080; x += 3) { const o = (y * 1080 + x) * 4, k = o + 8 + 2 * 1080 * 4; C.add(D[o] << 16 | D[o + 1] << 8 | D[o + 2]); if (D[o] !== D[k] || D[o + 1] !== D[k + 1] || D[o + 2] !== D[k + 2]) odd++; } return [C.size, odd]; }), pick = async id => { const r = await p.evaluate(() => document.body.dataset.ready); await p.click(id); await p.waitForFunction(r => document.body.dataset.ready !== r, r); };
+          const until = async f => { let v; for (let i = 0; i < 80; i++) { v = await cover(); if (f(v)) return; await p.waitForTimeout(100); } assert.fail('look: ' + v); }, crisp = v => v[0] < 120 && v[1] === 0, soft = v => v[0] > 2000;
+          await p.evaluate(() => document.querySelector('#strip button').click()); await until(soft); await p.route('**/pixel-*.js', r => r.abort()); await pick('#kpixel'); await until(soft); await p.unroute('**/pixel-*.js');
+          await p.reload(); await ready(p); assert.equal(await p.getAttribute('#kpixel', 'aria-pressed'), 'true'); await until(crisp); await p.screenshot({ path: `${OUT}/desk-pixel-${n}.png` }); await pick('#kplain'); await until(soft);
+        }
         await p.screenshot({ path: `${OUT}/desk-${n}.png`, fullPage: true }); await sheet(p, n + '.png');
       }));
     },
